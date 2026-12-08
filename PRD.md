@@ -1,10 +1,11 @@
 # PRD — Idea Radar v2.1 (Claude routine → MCP write tool → Postgres → MCP read + dashboard)
-**Last updated**: 2026-11-10
+**Last updated**: 2026-12-08
 **Status**: In Review
 **Owner**: thunderkds
 
 > **Scope of this document**: *What* to build and *why*. Technical decisions live in `PROJECT_SPEC.md`.
 > v2.1 (2026-11-10, user): the routine pushes ideas into the app through an MCP write tool; the app saves them in Railway Postgres and shows them in a token-gated dashboard. Git idea files are replaced (they let a misled routine run change deployed code).
+> Skill hub (2026-12-08, owner): scan GitHub for agent skills, score them, show them on the dashboard, and pull a chosen skill into this repo (FR-011 to FR-016, T044–T049).
 > This PRD replaces the v1 scraping spec (`docs/SPEC.md`, kept as history; code tagged `v1-scraper`).
 
 ---
@@ -40,6 +41,9 @@ routine's prompt does.
 | US-004 | As P1, I want the old scraping code removed, so the repo only holds what v2 runs. | P1 |
 | US-005 | As P1, I want the app deployed on Railway, so it runs without my machine. | P1 |
 | US-006 | As P1 or P2, I want to browse and search ideas in a web dashboard after logging in, so I can review ideas without Claude. | P1, P2 |
+| US-007 | As P1, I want the app to scan a list of GitHub skill sources and show each skill with its source, description, license, activity and a quality score, so I can find good skills without searching by hand. | P1 |
+| US-008 | As P1, I want to pull a chosen skill into this repo with its pinned source commit and license, so I can keep and use it later. | P1 |
+| US-009 | As P1, I want a pulled skill checked (license, risky content) and confirmed by me before it is used, so an unsafe skill never runs. | P1 |
 
 ---
 
@@ -57,6 +61,13 @@ routine's prompt does.
 | FR-008 | The worker, connectors, scoring, tiering, the v1 API and the v1 dashboard are removed from `main`; v1 stays reachable through the `v1-scraper` tag. (Done, T030.) | US-004 |
 | FR-009 | The MCP server and Postgres deploy to Railway from this repo, with a documented setup for the database, the tokens, the routine's connector and the clients. | US-005 |
 | FR-010 | The same service serves dashboard pages: a login form (`DASHBOARD_TOKEN` → HttpOnly session cookie), the idea list (newest first, tag/date filters, search), an idea page (signals as links), and logout. Every page but `/login` and `/health` requires the cookie. | US-006 |
+| FR-011 | Skill sources are one config file in the repo (`skill-hub/sources.json`): a list of GitHub repositories and GitHub topic searches. A skill is a folder that holds a `SKILL.md` file. Only the GitHub REST API is used (no HTML scraping, no other registry). | US-007 |
+| FR-012 | `pnpm skillhub:scan` reads the sources, finds every skill, and saves it in Postgres keyed by the numeric GitHub `repo_id` plus the folder path: name and description from `SKILL.md`, the repository's license (SPDX id), stars, last push, the last commit that changed the folder, the pinned commit SHA, and a quality score. It respects GitHub rate limits and never runs fetched content. Each scan is logged. | US-007 |
+| FR-013 | The quality score is one pure function; all its weights and thresholds live in one file (`packages/skillhub/src/scoring.ts`). | US-007 |
+| FR-014 | `pnpm skillhub:pull <skill-id>` copies the skill's files at the pinned commit into `skill-hub/pulled/<owner>__<repo>/<skill>/` and writes `PROVENANCE.json` (repository, `repo_id`, path, commit SHA, license, pull time) and the source license text. Pulling only copies files: it never runs, installs or loads a skill, and it never writes outside `skill-hub/pulled/` (never `skills/`, `.claude/`, or any `settings*.json` or `hooks/`). | US-008 |
+| FR-015 | A dashboard page `/skills` (behind the dashboard cookie) lists skills with source, description, license, stars, last update and score, sorted by score, and shows each skill's pull command to copy. The page is read-only. | US-007, US-008 |
+| FR-016 | The `/skills` page and the README say in plain words that pulled skills are not reviewed yet. | US-008 |
+| FR-017 | (Follow-up, T049) Review gate: a license check, flags for risky content (shell commands, network calls, hooks, settings changes, prompt-injection text), and the owner's confirmation before a pulled skill is used. | US-009 |
 
 ---
 
@@ -69,6 +80,7 @@ routine's prompt does.
 | NFR-003 | A submitted idea is queryable and visible on the dashboard immediately after `submit_ideas` returns. | Freshness |
 | NFR-004 | Tool calls and dashboard pages answer in under 1 s at p95 for up to 10,000 ideas. <!-- ASSUMPTION (Supervisor default, revisit): ~13 ideas/day → ~5k/year. --> | Performance |
 | NFR-005 | Always-on parts: the MCP/dashboard service and Railway Postgres; nothing else. | Simplicity / cost |
+| NFR-006 | Skill content (`SKILL.md` text, file names, descriptions) is untrusted. The scanner and the pull command never execute it; the dashboard escapes it. `GITHUB_TOKEN` comes from env only and is sent only to `api.github.com`. Requests use a generic User-Agent and stay under GitHub's rate limits (at most 100 concurrent requests; Search API 30 requests per minute). | Security |
 
 ---
 
@@ -84,7 +96,8 @@ routine's prompt does.
 ## Out of Scope
 
 - Editing or deleting ideas from the dashboard or MCP (read-only for people; delete is a manual DB operation).
-- Any scraping, scoring, tiering or star-velocity tracking.
+- Any scraping, scoring, tiering or star-velocity tracking of ideas. (The Skill hub, FR-011 to FR-017, scans and scores skills through the GitHub API only.)
+- A dashboard button that pulls a skill, or any repository-write token on the hosted service. Pulling is a local command.
 - Multiple routines writing to one file, or users writing ideas through MCP.
 - Per-user accounts; one shared token for the owner and invited readers.
 

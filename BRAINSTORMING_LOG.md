@@ -272,3 +272,28 @@ and all three tokens; migrations run at boot before listening; DB down → `/hea
 
 ### Why this might fail
 The routine's model judges only from a listing row and one page, so it can wrongly flag a good repo or miss a bad one. The rule therefore skips only the clearly bait and tags the borderline ones, so the owner keeps the call and can filter by the tag. The model's real behaviour cannot be tested here; the live run is the check.
+
+---
+
+## Addendum 2026-12-08 — Skill hub (T044–T049)
+
+**Tier:** Standard (new package, migration, dashboard page, a command that writes remote files into the repo).
+**User input (owner, 2026-12-08):** add a "Skill hub" that scans online skill hubs and pulls good skills into our source; show source, description, license, stars/activity, last update and a quality score; pull keeps the pinned commit and license, never runs scripts; a visible "not reviewed yet" note; no review gate now (follow-up ticket); Risk High. Then the owner picked four forced choices (all the Supervisor's recommendation): scan as a CLI command, pull into `skill-hub/pulled/`, pull as a local CLI, GitHub-only sources.
+
+### Claims checked against files (2026-12-08, `origin/main` da74ebf)
+- The request names v1 paths (`packages/core/src/scoring.ts`, connectors, the Next.js dashboard). v2 removed them (T030); the live service is `apps/mcp` and `PRD.md` listed "scoring" as out of scope. The PRD now scopes that line to ideas and adds FR-011 to FR-017.
+- `packages/db/migrations/` holds only `001_ideas.sql`; the runner applies `NNN_*.sql` in order (`packages/db/src/migrate.ts:8`). The Skill hub tables go in `002_skills.sql`.
+- `apps/mcp/src/dashboard.ts:185` routes `/`, `/login`, `/logout` and `/ideas/:id`; a `/skills` route plugs in beside them behind the same cookie check.
+- `skills/` is the kit's skill folder and `.claude/skills` links to it, so a skill copied there loads into every session. Pulled skills therefore go to `skill-hub/pulled/`, which nothing loads.
+
+### Paths
+| Path | Invasiveness | Verdict |
+|---|---|---|
+| A. CLI scanner in `packages/skillhub` (GitHub REST API, `GITHUB_TOKEN` from env) writing Postgres; local CLI pull; read-only `/skills` page | Medium | **Chosen** (owner) |
+| B. The routine researches skills and sends them with a new MCP tool `submit_skills` | Low code, weak data (stars, license and commit come from page text) | Cut |
+| C. Scan on a timer inside `apps/mcp`; a dashboard Pull button commits through a repo-write token | High (token and new write path on the public service) | Cut |
+
+### Why this might fail
+- GitHub code search for `SKILL.md` needs authentication and has tight limits; a topic search can return thousands of repositories. Each source entry therefore has a cap, and the scan must stop cleanly at the rate limit and resume next run.
+- A skill can be large or hold symlinks, binaries or path tricks (`../`). Pull caps file count and size, refuses symlinks and submodules, and resolves every path inside the target folder.
+- "Not reviewed" content sits in the repo. Until T049 lands, the only guard is that nothing loads `skill-hub/pulled/` and the notice says so.

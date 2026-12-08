@@ -1,5 +1,5 @@
 # PROJECT_SPEC.md
-**Last updated**: 2026-11-10
+**Last updated**: 2026-12-08
 **Version**: 2.1 (routine → MCP write tool → Postgres → MCP read + dashboard)
 
 > **Scope of this document**: *How* to build it safely — agent config, constraints, risk areas.
@@ -38,6 +38,10 @@ server validates them against `ideas/schema.json`, saves them in Railway Postgre
 
 ```mermaid
 flowchart LR
+  S["pnpm skillhub:scan<br/>(local or cron, GITHUB_TOKEN)"] -->|"GitHub REST API<br/>skill-hub/sources.json"| G[("api.github.com")]
+  S -->|"upsert skills, scan log"| P
+  U["pnpm skillhub:pull id<br/>(local only)"] -->|"files at pinned commit"| F["skill-hub/pulled/"]
+  U -->|read skill row| P
   R["Claude routine<br/>(daily, prompt: routines/daily-ideas.md)"] -->|"MCP submit_ideas<br/>Bearer MCP_WRITE_TOKEN"| M["apps/mcp (Railway)"]
   C["Claude Code / Desktop"] -->|"list_ideas · search_ideas · get_idea<br/>Bearer MCP_TOKEN"| M
   B["Browser"] -->|"/login (DASHBOARD_TOKEN) → cookie<br/>/ · /ideas/:id"| M
@@ -52,6 +56,8 @@ flowchart LR
 | DB package | pool, migrations, idea upsert/queries, run log | `packages/db/` (T033) |
 | MCP server + dashboard | HTTP, auth (3 tokens), MCP tools, dashboard pages, `/health` | `apps/mcp/` |
 | Routine prompt | what the routine researches and how it submits | `routines/daily-ideas.md` |
+| Skill hub package | skill types, quality score (weights in `scoring.ts`), GitHub skill source, `skillhub:scan` and `skillhub:pull` CLIs | `packages/skillhub/` (T045–T047) |
+| Skill hub config + pulled skills | `sources.json`; pulled skill files with `PROVENANCE.json` (never loaded by Claude Code) | `skill-hub/` |
 
 ---
 
@@ -67,6 +73,7 @@ Bind every agent:
 - No secrets in code or commits; config comes from env (`.env.example`).
 - Unit tests next to code (`*.test.ts`, `node:test` via `tsx --test`).
 - Branch per task: `t<nnn>-<short-slug>`; commits reference the task ID (`T028: …`).
+- Skill hub (T044–T049): skill content is untrusted. Scan and pull never execute, install or load it. Pull writes only under `skill-hub/pulled/`; nothing in this project writes `skills/`, `.claude/`, any `settings*.json` or `hooks/` folder. The hosted service reads skills only; it holds no `GITHUB_TOKEN` and no repo-write token. Skills are keyed by numeric GitHub `repo_id` + folder path, never `full_name`. Score weights live only in `packages/skillhub/src/scoring.ts`.
 - Every `uses:` in `.github/workflows/ci.yml` is pinned to a 40-hex SHA (`scripts/repo-hygiene.test.ts`).
 
 ---
@@ -80,6 +87,8 @@ Bind every agent:
 | Dashboard auth + HTML | High | Cookie session; untrusted text rendered as HTML | `apps/mcp/src/dashboard*.ts` |
 | MCP auth | High | Only guard in front of the data | `apps/mcp/src/auth.ts` |
 | Routine connector | Med | A cloud routine sees only claude.ai connectors or the repo `.mcp.json`; the write token must reach it without being committed | `docs/deploy.md`, `routines/daily-ideas.md` | `docs/deploy.md`, `routines/daily-ideas.md` |
+| Skill hub scan | High | Fetches remote content with a token; rate limits; untrusted text into the DB | `packages/skillhub/src/github*.ts`, `packages/skillhub/src/scan*.ts` |
+| Skill hub pull | High | Writes remote files into the repo; path traversal, symlinks, size | `packages/skillhub/src/pull*.ts`, `skill-hub/pulled/` |
 | v1 retirement | Med | Large delete; build/CI must stay green | whole workspace (T030) |
 | Railway deploy | Med | Postgres plugin + `DATABASE_URL`; migrations at boot | `railway.json`, `docs/deploy.md` |
 
@@ -116,6 +125,10 @@ Frontend-Implementer is not used in v2 (no UI; dashboard deferred).
 | idea file | A submission object sent to `submit_ideas`; its shape is `ideas/schema.json` (not a file in git) |
 | routine | The Claude scheduled cloud agent that sends ideas with `submit_ideas`; it does not write files (`routines/daily-ideas.md`) |
 | signal | Evidence attached to an idea: `{ kind, url, note }` (not the v1 `signals` table) |
+| skill | A folder in a GitHub repository that holds a `SKILL.md` file; keyed by numeric `repo_id` + folder path |
+| skill source | One entry in `skill-hub/sources.json`: a GitHub repository or a GitHub topic search |
+| pull | Copy one skill's files at its pinned commit into `skill-hub/pulled/`; never runs or loads it |
+| pinned commit | The commit SHA a scan recorded for a skill; pull copies exactly that commit |
 | schema_version | Integer in every submission; the server accepts only versions it knows |
 
 ---
