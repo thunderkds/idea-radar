@@ -193,6 +193,7 @@
 <li><span class="tag tag-resolved">Resolved</span> Node supports <code>--test-concurrency</code> (checked with <code>node --help</code> on v26.7.0; CI uses Node 22).</li>
 <li><span class="tag tag-assumption">Assumption</span> A scan may call <code>upsertSkills</code> more than once (inferred from T046 AC 5, "rows so far saved").</li>
 <li><span class="tag tag-assumption">Assumption</span> Both decisions were made for the owner in auto mode; the owner has not confirmed them.</li>
+<li><span class="tag tag-resolved">Resolved</span> Third Debate (Stage 4 finding, 3 Advocates, all agreed): migration 002 gets three named CHECKs while it is unmerged: finite <code>score</code>, <code>stars &gt;= 0</code>, <code>repo_id &gt;= 0</code>. No 0..100 range (the scale is T045's) and no second check in <code>upsertSkills</code>. Citations opened: <code>002_skills.sql:23-24</code>, <code>skills.ts:168, 176</code>, <code>PROJECT_SPEC.md:70</code>.</li>
 <li><span class="tag tag-deferred">Deferred</span> A temporary schema per test file (the larger change; <code>memory/decisions.md:68</code>).</li>
     </ul>
   </div>
