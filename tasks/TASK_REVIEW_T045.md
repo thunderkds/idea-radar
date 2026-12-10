@@ -67,8 +67,12 @@ Not done: merge (yours); <auto verify: running (T182) | auto verify: <result> | 
 > **before any implementation commit exists**; if it does not (docs, templates, skill-instruction
 > text), BEFORE is the **verbatim prior content** of what changed — a quoted excerpt, not a command.
 
-**BEFORE**: [pasted timestamped command output showing the thing absent/failing, captured before the
-first implementation commit] OR [verbatim excerpt of the prior content, for non-executable changes]
+**BEFORE**: captured before any implementation commit, command `date -u; pnpm --filter @idea-radar/skillhub test`:
+
+```
+Thu Dec 10 11:32:55 AM UTC 2026
+No projects matched the filters in "/home/hungnguyenhuu/.easy-brain/worktrees/idea-radar/T045"
+```
 
 **AFTER**: [same command, post-change] OR [verbatim excerpt of the new content]
 
