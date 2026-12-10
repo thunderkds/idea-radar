@@ -171,4 +171,5 @@ Measured the same UTC hour (12:00) across years from data.gharchive.org: 2024-10
 - A test that pins `now` cannot catch wall-clock drift: T046's first AC 7 test passed while real reruns changed `score`. Test idempotency with two different clocks.
 - `Number(null)` and `Number("")` are 0: a missing rate-limit header must be checked for presence before it is converted, or a reserve stop is silently disabled.
 - A log-sanitiser test only goes red if the hostile string actually reaches a log line; the first version of T046's test passed on the unfixed code.
+- `[admin]` merge from the Supervisor was refused again (`T046 has no passed auto verify committed on t046-skillhub-scan`) although the hook-written `auto-run by hook` row was committed on the branch tip; as with T044, the owner merges by hand and the Supervisor moves the row to Done on the owner's instruction. An `[admin]` command must hold exactly one git merge and no other git command.
 
