@@ -43,6 +43,11 @@ Not done: merge (yours); <auto verify: running (T182) | auto verify: <result> | 
 
 -->
 
+## Auto decisions
+
+Mode: auto
+1. AC 7 vs time-decaying score (code-review P1, R-T046-k7q2): `runScan` floors `options.now()` to UTC midnight, a test proves two same-day runs save the same `score`, and AC 7 is reworded to "same UTC day" — DEBATED: floor the clock to the UTC day (Advocate 1: floor inside `runScan` plus a same-day test and decision note; Advocate 2: no code change, reword AC 7 to exempt `score` as a derived time-decaying value; Advocate 3: floor in the CLI only and reword AC 7) ⚠ decided for you — please review
+
 ## Evidence
 
 | Check | Result | Notes / output snippet |
