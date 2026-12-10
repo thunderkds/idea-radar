@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Code Review Report — t044-skill-data-model</title>
+<style>
+  :root {
+    --bg:        #0a0a12;
+    --surface:   #111128;
+    --surface2:  #16162e;
+    --border:    #1e1e42;
+    --border-glow: #2a2a6e;
+    --text:      #e2e2f0;
+    --muted:     #6b6b9a;
+    --cyan:      #00d4ff;
+    --green:     #00ff88;
+    --amber:     #ffb800;
+    --red:       #ff3b6b;
+    --purple:    #a855f7;
+    --cyan-dim:  rgba(0,212,255,.12);
+    --green-dim: rgba(0,255,136,.12);
+    --red-dim:   rgba(255,59,107,.12);
+    --amber-dim: rgba(255,184,0,.12);
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    max-width: 900px;
+    margin: 2rem auto;
+    padding: 0 1rem;
+    color: var(--text);
+    background: var(--bg);
+    line-height: 1.5;
+  }
+  h1 { margin: 0; font-size: 1.25rem; color: #fff; letter-spacing: .02em; }
+  h2 { font-size: .85rem; color: var(--muted); margin: 0 0 .75rem; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; }
+
+  /* ── HEADER ── */
+  .header {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-top: 2px solid var(--cyan);
+    border-radius: 10px;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 0 24px rgba(0,212,255,.08), 0 4px 24px rgba(0,0,0,.5);
+  }
+  .header-meta { color: var(--muted); font-size: .85rem; margin-top: .3rem; }
+  .header-meta code { color: var(--cyan); background: var(--cyan-dim); padding: .1rem .4rem; border-radius: 4px; font-size: .8rem; }
+
+  /* ── OVERALL BADGE ── */
+  .badge { display: inline-block; padding: .3rem .9rem; border-radius: 999px; font-weight: 700; font-size: .8rem; letter-spacing: .05em; text-transform: uppercase; }
+  .badge-green  { background: var(--green-dim); color: var(--green); border: 1px solid rgba(0,255,136,.3); box-shadow: 0 0 8px rgba(0,255,136,.2); }
+  .badge-green { background: var(--amber-dim); color: var(--amber); border: 1px solid rgba(255,184,0,.3); box-shadow: 0 0 8px rgba(255,184,0,.2); }
+  .badge-red    { background: var(--red-dim);   color: var(--red);   border: 1px solid rgba(255,59,107,.3); box-shadow: 0 0 8px rgba(255,59,107,.2); }
+
+  /* ── SEVERITY BADGES ── */
+  .sev { display: inline-block; padding: .15rem .55rem; border-radius: 999px; font-weight: 700; font-size: .75rem; white-space: nowrap; letter-spacing: .04em; }
+  .sev-high { background: var(--red-dim);   color: var(--red);   border: 1px solid rgba(255,59,107,.25); }
+  .sev-med  { background: var(--amber-dim); color: var(--amber); border: 1px solid rgba(255,184,0,.25); }
+  .sev-low  { background: var(--cyan-dim);  color: var(--cyan);  border: 1px solid rgba(0,212,255,.25); }
+  .sev-info { background: rgba(168,85,247,.1); color: var(--purple); border: 1px solid rgba(168,85,247,.25); }
+
+  /* ── GAUGE CARDS ── */
+  .gauges { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 1.5rem; }
+  .gauge-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.25rem;
+    transition: border-color .2s;
+  }
+  .gauge-card:hover { border-color: var(--border-glow); }
+  .gauge-label { font-size: .7rem; font-weight: 700; letter-spacing: .1em; color: var(--muted); text-transform: uppercase; margin-bottom: .5rem; }
+  .gauge-value { font-size: 2rem; font-weight: 700; margin-bottom: .6rem; font-variant-numeric: tabular-nums; }
+  .gauge-value-risk    { color: var(--red); text-shadow: 0 0 12px rgba(255,59,107,.5); }
+  .gauge-value-quality { color: var(--green); text-shadow: 0 0 12px rgba(0,255,136,.5); }
+  .gauge-value-effort  { color: var(--amber); text-shadow: 0 0 12px rgba(255,184,0,.5); }
+  .bar-bg   { background: var(--border); border-radius: 999px; height: 6px; overflow: hidden; }
+  .bar-fill { height: 6px; border-radius: 999px; }
+  .bar-risk    { background: linear-gradient(90deg, #ff3b6b, #ff006e); box-shadow: 0 0 8px rgba(255,59,107,.6); }
+  .bar-quality { background: linear-gradient(90deg, #00c96e, #00ff88); box-shadow: 0 0 8px rgba(0,255,136,.6); }
+  .bar-effort  { background: linear-gradient(90deg, #e0a000, #ffb800); box-shadow: 0 0 8px rgba(255,184,0,.6); }
+
+  /* ── SECTION CARD ── */
+  .section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 1.5rem;
+    box-shadow: 0 2px 16px rgba(0,0,0,.4);
+  }
+  .section-head {
+    padding: .7rem 1.25rem;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* ── TABLE ── */
+  table { width: 100%; border-collapse: collapse; }
+  th {
+    text-align: left;
+    padding: .6rem 1.25rem;
+    font-size: .72rem;
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: .07em;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+  }
+  td {
+    padding: .8rem 1.25rem;
+    font-size: .875rem;
+    border-top: 1px solid var(--border);
+    vertical-align: top;
+    color: var(--text);
+  }
+  tr:hover td { background: rgba(255,255,255,.02); }
+  td pre {
+    margin: 0;
+    font-family: 'Cascadia Code', 'Fira Code', monospace;
+    font-size: .78rem;
+    background: #0d0d1f;
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--cyan);
+    border-radius: 4px;
+    padding: .5rem .75rem;
+    white-space: pre-wrap;
+    word-break: break-word;
+    color: #b0c4ff;
+    line-height: 1.6;
+  }
+  td code {
+    font-family: 'Cascadia Code', 'Fira Code', monospace;
+    background: var(--cyan-dim);
+    color: var(--cyan);
+    padding: .1rem .4rem;
+    border-radius: 3px;
+    font-size: .78rem;
+  }
+
+  /* ── PROSE ── */
+  .prose {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.5rem;
+    line-height: 1.8;
+    margin-bottom: 1.5rem;
+    font-size: .9rem;
+    color: #c0c0e0;
+    box-shadow: 0 2px 16px rgba(0,0,0,.4);
+  }
+
+  /* ── FOOTER ── */
+  .footer {
+    font-size: .72rem;
+    color: var(--muted);
+    text-align: center;
+    padding-bottom: 2rem;
+    border-top: 1px solid var(--border);
+    padding-top: 1rem;
+    margin-top: .5rem;
+  }
+  .footer code { color: var(--purple); background: rgba(168,85,247,.1); padding: .1rem .4rem; border-radius: 3px; }
+</style>
+</head>
+<body>
+
+
+<div class="header">
+  <div>
+    <h1>Code Review</h1>
+    <div class="header-meta">
+      Branch: <code>t044-skill-data-model</code> &nbsp;·&nbsp; 2026-12-10
+    </div>
+  </div>
+  <span class="badge badge-green">Healthy</span>
+</div>
+
+
+
+<div class="gauges">
+  <div class="gauge-card">
+    <div class="gauge-label">Risk</div>
+    <div class="gauge-value gauge-value-risk">30%</div>
+    <div class="bar-bg"><div class="bar-fill bar-risk" style="width:30%"></div></div>
+  </div>
+  <div class="gauge-card">
+    <div class="gauge-label">Code Quality</div>
+    <div class="gauge-value gauge-value-quality">72%</div>
+    <div class="bar-bg"><div class="bar-fill bar-quality" style="width:72%"></div></div>
+  </div>
+  <div class="gauge-card">
+    <div class="gauge-label">Adaptation Effort</div>
+    <div class="gauge-value gauge-value-effort">25%</div>
+    <div class="bar-bg"><div class="bar-fill bar-effort" style="width:25%"></div></div>
+  </div>
+</div>
+
+
+
+<div class="section">
+  <div class="section-head"><h2>Findings</h2></div>
+  <table>
+    <thead>
+      <tr>
+        <th style="width:90px">Severity</th>
+        <th style="width:200px">File</th>
+        <th style="width:80px">Lines</th>
+        <th>Finding</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+  <td><span class="sev sev-med">Med</span></td>
+  <td><code>packages/db/src/skills.ts</code></td>
+  <td>202–204</td>
+  <td><pre>P2 OPEN (conf. 75, reviewer R4-fable-probe on abf5dfd). skill_scans.started_at is stored at microsecond precision (DEFAULT now()), but the handle returns it as a JS Date (milliseconds). upsertSkills writes that truncated value as first_seen/last_seen, so on real Postgres skills.last_seen can be up to 999 µs earlier than its own scan&#x27;s started_at. PGlite&#x27;s clock is milliseconds only, so no local test can see it. Smallest fix: start the scan with date_trunc(&#x27;milliseconds&#x27;, now()) and add a test asserting last_seen = started_at in SQL. Left open for the owner; it matters when T046 asks &quot;which skills did this scan see&quot;.</pre></td>
+</tr>
+<tr>
+  <td><span class="sev sev-med">Med</span></td>
+  <td><code>packages/db/src/skills.ts</code></td>
+  <td>211–212</td>
+  <td><pre>P2 OPEN (conf. 75). Finishing a scan never checks rowCount: a handle whose id is not in skill_scans resolves with nothing written, and a second finish overwrites the first. Single-finish is a design choice the Questions Log does not cover; the 3-Debate cap is used, so it is left for the owner.</pre></td>
+</tr>
+<tr>
+  <td><span class="sev sev-low">Low</span></td>
+  <td><code>packages/db/src/skills.test.ts</code></td>
+  <td>525</td>
+  <td><pre>P3 OPEN (conf. 100). The DROP INDEX skills_score_idx in the tie-order test is only undone by the next test&#x27;s reset(). Run alone, it leaves the shared test database without the index. Fix: try { ... } finally { await reset(); }.</pre></td>
+</tr>
+<tr>
+  <td><span class="sev sev-low">Low</span></td>
+  <td><code>packages/db/migrations/002_skills.sql</code></td>
+  <td>3</td>
+  <td><pre>P3 OPEN (conf. 50). The header says to run the rollback and then deploy the previous code. apps/mcp runs migrate() at every start, so a restart of the new code in between re-applies 002. Reverse the order in the comment: deploy the previous code first, then run the rollback line.</pre></td>
+</tr>
+<tr>
+  <td><span class="sev sev-low">Low</span></td>
+  <td><code>packages/db/src/skills.ts</code></td>
+  <td>107</td>
+  <td><pre>P3 OPEN (conf. 50). license_spdx: undefined at runtime throws a TypeError and aborts the batch; null is stored fine. The type forbids undefined. Fix: == null.</pre></td>
+</tr>
+<tr>
+  <td><span class="sev sev-low">Low</span></td>
+  <td><code>packages/db/src/skills.ts</code></td>
+  <td>186</td>
+  <td><pre>P3 OPEN (conf. 50). getSkill does not check that id is a string; RegExp.exec coerces an array or an object with toString and queries. Still parameterised, no injection. Fix: return null when typeof id !== &quot;string&quot;.</pre></td>
+</tr>
+<tr>
+  <td><span class="sev sev-low">Low</span></td>
+  <td><code>packages/db/src/skills.ts</code></td>
+  <td>141, 187</td>
+  <td><pre>P3 OPEN (conf. 50). A repo_id above 2^53−1 can be stored, but the listed id is lossy and getSkill refuses it. Unreachable with real GitHub ids (about 1e9).</pre></td>
+</tr>
+<tr>
+  <td><span class="sev sev-low">Low</span></td>
+  <td><code>packages/db/migrations/002_skills.sql</code></td>
+  <td>39</td>
+  <td><pre>P3 OPEN (conf. 50). skill_scans.skill_count has no lower bound; the third Debate named only the three skills CHECKs.</pre></td>
+</tr>
+<tr>
+  <td><span class="sev sev-low">Low</span></td>
+  <td><code>packages/db/src/skills.test.ts</code></td>
+  <td>377–378, 463–467</td>
+  <td><pre>P3 OPEN. The deadlock test proves the property only on real Postgres (PGlite does not interleave; the test says so). The huge-offset test relies on rows a previous test left.</pre></td>
+</tr>
+<tr>
+  <td><span class="sev sev-low">Low</span></td>
+  <td><code>packages/db/src/skills.ts</code></td>
+  <td>7, 62</td>
+  <td><pre>P3 OPEN (conf. 75). MAX_ERROR_CHARS and the NUL stripper duplicate save.ts; save.ts is outside the predicted files.</pre></td>
+</tr>
+<tr>
+  <td><span class="sev sev-info">Info</span></td>
+  <td><code>packages/db/src/skills.ts</code></td>
+  <td>164–167</td>
+  <td><pre>P1 FIXED in abf5dfd (found by reviewer r4-fable-indep on 5a8b5dc). The offset clamp sent &quot;NaN&quot; to SQL for a missing or non-number offset; q: null threw. Now any non-number is 0 / no filter; 35 offset values and 40 q values probed by the next reviewer, none threw.</pre></td>
+</tr>
+<tr>
+  <td><span class="sev sev-info">Info</span></td>
+  <td><code>packages/db/migrations/002_skills.sql</code></td>
+  <td>8, 18, 25</td>
+  <td><pre>P2 FIXED in 5a8b5dc after a 3-Advocate Debate. upsertSkills stored a NaN or infinite score (NaN topped the list), negative stars and a negative repo_id. Three named CHECKs now refuse them; one negative test each.</pre></td>
+</tr>
+<tr>
+  <td><span class="sev sev-info">Info</span></td>
+  <td><code>packages/db/src/skills.ts</code></td>
+  <td>174, 200–210</td>
+  <td><pre>P2 FIXED in 5a8b5dc / abf5dfd. recordScan with half its arguments silently started a new scan (now a TypeError). The ORDER BY gained repo_id as the last key; its test now drops the index first and fails when the key is removed (mutant run: actual [3,7,9,1], expected [1,3,7,9]).</pre></td>
+</tr>
+<tr>
+  <td><span class="sev sev-info">Info</span></td>
+  <td><code>tasks/TASK_GUIDE_T044.md</code></td>
+  <td>—</td>
+  <td><pre>lane: C2, 11 files, 1060 lines, EXCEEDS (lines 1060 &gt; 500); unpredicted: packages/db/package.json, db.test.ts, util.test.ts, util.ts (added by the second Debate), the report page and the guide. Warn only: 569+ lines are tests. Entry points upsertSkills, listSkills, getSkill are exported from packages/db/src/index.ts (callers are T046–T048). Startup reads: all three Permanent-Rule reads present; the agent did not read templates/general-agent-template.md (process P3).</pre></td>
+</tr>
+
+    </tbody>
+  </table>
+</div>
+
+
+
+<div class="prose">
+  Three independent review passes on T044 (Skill hub data model). Pass 1 on e791912: no P0, no P1, five P2, seven P3. Fix commit 5a8b5dc. Pass 2 (reviewer r4-fable-indep) on 5a8b5dc: one P1 regression in the offset clamp, three P2. Fix commit abf5dfd. Pass 3 (reviewer R4-fable-probe) on abf5dfd, the final code: no P0, no P1, one P2, five P3. Open at the end: P2 x2 and P3 x8, all listed above; none blocks the merge by the severity scale. All SQL is parameterised, the migration is additive and its rollback line is run by a test, and every Acceptance Criterion and Edge Case row has a test. Supervisor rerun on abf5dfd: db 69/69, full suite 206 pass, 0 fail, 0 skipped; lint, typecheck and format clean.
+</div>
+
+
+
+<div class="footer">
+  Model: <code>claude-fable-5-2</code> &nbsp;·&nbsp; Task: T044 &nbsp;·&nbsp; Generated: 2026-12-10T14:05:00
+</div>
+
+</body>
+</html>

@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Thinking Report — Resolution — t044-skill-data-model</title>
+<style>
+  :root {
+    --bg:        #0a0a12;
+    --surface:   #111128;
+    --surface2:  #16162e;
+    --border:    #1e1e42;
+    --border-glow: #2a2a6e;
+    --text:      #e2e2f0;
+    --muted:     #6b6b9a;
+    --cyan:      #00d4ff;
+    --green:     #00ff88;
+    --amber:     #ffb800;
+    --red:       #ff3b6b;
+    --purple:    #a855f7;
+    --cyan-dim:  rgba(0,212,255,.12);
+    --green-dim: rgba(0,255,136,.12);
+    --red-dim:   rgba(255,59,107,.12);
+    --amber-dim: rgba(255,184,0,.12);
+    --purple-dim: rgba(168,85,247,.12);
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    max-width: 980px;
+    margin: 2rem auto;
+    padding: 0 1rem;
+    color: var(--text);
+    background: var(--bg);
+    line-height: 1.5;
+  }
+  h1 { margin: 0; font-size: 1.25rem; color: #fff; letter-spacing: .02em; }
+  h2 { font-size: .8rem; color: var(--muted); margin: 0 0 .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; }
+
+  /* ── HEADER ── */
+  .header {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-top: 2px solid var(--purple);
+    border-radius: 10px;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 0 24px rgba(168,85,247,.08), 0 4px 24px rgba(0,0,0,.5);
+  }
+  .header-meta { color: var(--muted); font-size: .85rem; margin-top: .3rem; }
+  .header-meta code { color: var(--cyan); background: var(--cyan-dim); padding: .1rem .4rem; border-radius: 4px; font-size: .8rem; }
+
+  /* ── BADGE ── */
+  .badge { display: inline-block; padding: .3rem .9rem; border-radius: 999px; font-weight: 700; font-size: .78rem; letter-spacing: .05em; text-transform: uppercase; }
+  .badge-green  { background: var(--green-dim);  color: var(--green);  border: 1px solid rgba(0,255,136,.3); box-shadow: 0 0 8px rgba(0,255,136,.2); }
+  .badge-yellow { background: var(--amber-dim);  color: var(--amber);  border: 1px solid rgba(255,184,0,.3); box-shadow: 0 0 8px rgba(255,184,0,.2); }
+  .badge-blue   { background: var(--cyan-dim);   color: var(--cyan);   border: 1px solid rgba(0,212,255,.3); box-shadow: 0 0 8px rgba(0,212,255,.2); }
+
+  /* ── SECTION CARD ── */
+  .section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 1.5rem;
+    box-shadow: 0 2px 16px rgba(0,0,0,.4);
+  }
+  .section-head {
+    padding: .7rem 1.25rem;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* ── DECISION BOX ── */
+  .decision-box { padding: 1.25rem 1.5rem; }
+  .decision-problem { font-size: .82rem; color: var(--muted); margin-bottom: .5rem; letter-spacing: .01em; }
+  .decision-statement { font-size: 1.05rem; font-weight: 600; color: #fff; margin-bottom: .85rem; }
+  .decision-statement::before { content: '→ '; color: var(--cyan); }
+  .decision-rationale {
+    font-size: .875rem;
+    color: #b0b0d0;
+    line-height: 1.75;
+    border-left: 3px solid var(--green);
+    padding-left: .85rem;
+    box-shadow: -6px 0 12px rgba(0,255,136,.08);
+  }
+
+  /* ── TRADE-OFF MATRIX ── */
+  .matrix-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th {
+    padding: .65rem 1.25rem;
+    font-size: .72rem;
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: .07em;
+    text-align: left;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+  }
+  th.col-chosen { background: rgba(0,255,136,.07); color: var(--green); }
+  td { padding: .72rem 1.25rem; font-size: .875rem; border-top: 1px solid var(--border); vertical-align: middle; color: var(--text); }
+  tr:hover td { background: rgba(255,255,255,.02); }
+  td.criteria-label { font-weight: 500; color: #9090b8; width: 200px; }
+  td.col-chosen { background: rgba(0,255,136,.04); }
+
+  .cell-yes     { color: var(--green);  font-weight: 700; }
+  .cell-partial { color: var(--amber);  font-weight: 700; }
+  .cell-no      { color: var(--red);    font-weight: 700; }
+
+  /* ── ASSUMPTIONS LIST ── */
+  .item-list { padding: 1rem 1.5rem; }
+  .item-list ul { margin: 0; padding-left: 1.25rem; }
+  .item-list li { font-size: .875rem; line-height: 1.75; color: #b0b0d0; }
+  .item-list li + li { margin-top: .3rem; }
+  .tag { display: inline-block; font-size: .7rem; font-weight: 700; padding: .1rem .5rem; border-radius: 4px; margin-right: .4rem; vertical-align: middle; letter-spacing: .04em; text-transform: uppercase; }
+  .tag-assumption { background: var(--amber-dim);  color: var(--amber);  border: 1px solid rgba(255,184,0,.25); }
+  .tag-deferred   { background: var(--purple-dim); color: var(--purple); border: 1px solid rgba(168,85,247,.25); }
+  .tag-resolved   { background: var(--green-dim);  color: var(--green);  border: 1px solid rgba(0,255,136,.25); }
+
+  /* ── FOOTER ── */
+  .footer {
+    font-size: .72rem;
+    color: var(--muted);
+    text-align: center;
+    padding: 1rem 0 2rem;
+    border-top: 1px solid var(--border);
+    margin-top: .5rem;
+  }
+  code { font-family: 'Cascadia Code', 'Fira Code', monospace; background: var(--cyan-dim); color: var(--cyan); padding: .1rem .4rem; border-radius: 3px; font-size: .78rem; }
+  .footer code { background: var(--purple-dim); color: var(--purple); }
+</style>
+</head>
+<body>
+
+
+
+<div class="header">
+  <div>
+    <h1>Thinking Report — Resolution</h1>
+    <div class="header-meta">
+      Branch: <code>t044-skill-data-model</code> &nbsp;·&nbsp; 2026-12-10
+    </div>
+  </div>
+  <span class="badge badge-green">Direction Locked</span>
+</div>
+
+
+
+<div class="section">
+  <div class="section-head"><h2>Decision</h2></div>
+  <div class="decision-box">
+    <div class="decision-problem">Problem: (1) What is the <code>scan</code> argument of <code>upsertSkills</code>, does <code>upsertSkills</code> write <code>skill_scans</code>, and where do <code>first_seen</code>/<code>last_seen</code> come from? (2) How do <code>db.test.ts</code> and <code>skills.test.ts</code> share one test database without breaking each other?</div>
+    <div class="decision-statement">(1) <code>scan</code> is the handle <code>{ id, startedAt }</code> that <code>recordScan</code> returns at start; <code>upsertSkills</code> writes only <code>skills</code> rows; timestamps come from <code>scan.startedAt</code>. (2) The db test files run one at a time (<code>--test-concurrency=1</code>) with one shared drop list of all five tables. Decided by two Debates in auto mode, 3 Advocates each; all three Advocates proposed the same option both times.</div>
+    <div class="decision-rationale">(1) Opened Citations: <code>tasks/TASK_GUIDE_T044.md</code> AC 5 gives every scan-log write to <code>recordScan</code>, AC 6 says a bad batch writes nothing, and <code>tasks/TASK_GUIDE_T046.md</code> AC 5 needs a <code>partial</code> scan that keeps "rows so far saved". A scan row written inside the skills transaction would be lost on rollback. <code>packages/db/src/save.ts</code> lines 19 and 33-34 take the seen dates from the caller and merge them with LEAST/GREATEST. (2) Opened Citations: <code>packages/db/package.json:19</code> has no concurrency flag, <code>packages/db/src/db.test.ts:34</code> drops tables and <code>:50</code> pins <code>["001_ideas.sql"]</code>; <code>memory/decisions.md:68</code> deferred a schema per run. The flag is the smaller change and git can undo it.</div>
+  </div>
+</div>
+
+
+
+<div class="section">
+  <div class="section-head"><h2>Trade-Off Matrix</h2></div>
+  <div class="matrix-wrap">
+    <table>
+      <thead>
+        <tr><th class="criteria-label"></th><th class="col-chosen">Advocate 1 ✅</th><th class="col-chosen">Advocate 2 ✅</th><th class="col-chosen">Advocate 3 (smallest safe thing) ✅</th></tr>
+      </thead>
+      <tbody>
+        
+<tr><td class="criteria-label">Q1 answer</td><td class="col-chosen cell-yes">Handle <code>{ id, startedAt }</code>; upsert writes only skills; timestamps from <code>scan.startedAt</code></td><td class="col-chosen cell-yes">The same handle; LEAST/GREATEST as <code>save.ts</code>; finish is a plain UPDATE</td><td class="col-chosen cell-yes">The same; <code>startedAt</code> taken from the database clock</td></tr>
+<tr><td class="criteria-label">Q1 Citations</td><td class="col-chosen cell-yes">T044 guide AC 2, 5, 6; T046 guide AC 5, 7; <code>save.ts:34</code></td><td class="col-chosen cell-yes">T044 guide AC 1, 2, 5; T046 guide AC 5, 7; <code>save.ts:19, 33, 38</code></td><td class="col-chosen cell-yes">T044 guide AC 2, 5, 6; <code>save.ts:33-38</code>; <code>001_ideas.sql:16</code></td></tr>
+<tr><td class="criteria-label">Q2 answer</td><td class="col-chosen cell-yes"><code>--test-concurrency=1</code> plus one shared drop list</td><td class="col-chosen cell-yes">The same; constant exported from <code>util.ts</code></td><td class="col-chosen cell-yes">The same one flag</td></tr>
+<tr><td class="criteria-label">Q2 Citations</td><td class="col-chosen cell-yes"><code>package.json:19</code>; <code>db.test.ts:34, 50, 61</code>; <code>util.ts:26, 34</code></td><td class="col-chosen cell-yes">The same, plus <code>memory/decisions.md:68</code></td><td class="col-chosen cell-yes"><code>package.json:19</code>; <code>db.test.ts:34, 49, 50, 62</code>; <code>util.test.ts:39</code></td></tr>
+<tr><td class="criteria-label">Agrees with accepted answer</td><td class="col-chosen cell-yes">✅ Yes (both)</td><td class="col-chosen cell-yes">✅ Yes (both)</td><td class="col-chosen cell-yes">✅ Yes (both)</td></tr>
+<tr><td class="criteria-label">Reversibility</td><td class="col-chosen cell-yes">✅ No schema change either way</td><td class="col-chosen cell-yes">✅ Easy before T046 calls it</td><td class="col-chosen cell-yes">✅ Test and script edits only</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+
+
+<div class="section">
+  <div class="section-head"><h2>Assumptions &amp; Open Questions</h2></div>
+  <div class="item-list">
+    <ul>
+      
+<li><span class="tag tag-resolved">Resolved</span> No <code>scan_id</code> column on <code>skills</code>: AC 1 lists none.</li>
+<li><span class="tag tag-resolved">Resolved</span> Node supports <code>--test-concurrency</code> (checked with <code>node --help</code> on v26.7.0; CI uses Node 22).</li>
+<li><span class="tag tag-assumption">Assumption</span> A scan may call <code>upsertSkills</code> more than once (inferred from T046 AC 5, "rows so far saved").</li>
+<li><span class="tag tag-assumption">Assumption</span> Both decisions were made for the owner in auto mode; the owner has not confirmed them.</li>
+<li><span class="tag tag-resolved">Resolved</span> Third Debate (Stage 4 finding, 3 Advocates, all agreed): migration 002 gets three named CHECKs while it is unmerged: finite <code>score</code>, <code>stars &gt;= 0</code>, <code>repo_id &gt;= 0</code>. No 0..100 range (the scale is T045's) and no second check in <code>upsertSkills</code>. Citations opened: <code>002_skills.sql:23-24</code>, <code>skills.ts:168, 176</code>, <code>PROJECT_SPEC.md:70</code>.</li>
+<li><span class="tag tag-deferred">Deferred</span> A temporary schema per test file (the larger change; <code>memory/decisions.md:68</code>).</li>
+    </ul>
+  </div>
+</div>
+
+
+
+<div class="footer">
+  Source: <code>tasks/TASK_GUIDE_T044.md § Questions Log</code> &nbsp;·&nbsp; Task: T044 &nbsp;·&nbsp; Generated: 2026-12-10T11:45:00
+</div>
+
+</body>
+</html>

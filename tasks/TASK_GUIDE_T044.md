@@ -112,13 +112,13 @@ Key on numeric `repo_id` + `path`, never `repo_full_name` (renames). Export the 
 
 ## Edge Case Checklist
 
-- [ ] Repo-root skill (`SKILL.md` at repo root): `path = ''`, public id `<repo_id>:`
-- [ ] Path with spaces or unicode stays exact (no trimming or lower-casing)
-- [ ] `license_spdx` NULL (no license) is stored and listed, not dropped
-- [ ] `limit` above 100 or negative / `offset` negative is clamped, not passed to SQL
-- [ ] Migration safe on a DB that already has `ideas` data (additive only)
-- [ ] Pin-test pre-flight: grep `scripts/` and `packages/db/src/*.test.ts` for migration counts or file lists
-- [ ] Stale references: `PROJECT_SPEC.md` table "DB package" row mentions ideas/runs only — add skills
+- [x] Repo-root skill (`SKILL.md` at repo root): `path = ''`, public id `<repo_id>:`
+- [x] Path with spaces or unicode stays exact (no trimming or lower-casing)
+- [x] `license_spdx` NULL (no license) is stored and listed, not dropped
+- [x] `limit` above 100 or negative / `offset` negative is clamped, not passed to SQL
+- [x] Migration safe on a DB that already has `ideas` data (additive only)
+- [x] Pin-test pre-flight: grep `scripts/` and `packages/db/src/*.test.ts` for migration counts or file lists
+- [x] Stale references: `PROJECT_SPEC.md` table "DB package" row mentions ideas/runs only — add skills
 
 ---
 
@@ -152,11 +152,21 @@ Write `skills.test.ts` first (red: module missing), then the migration and funct
 
 ## Completion Checklist
 
-- [ ] Implementation done
-- [ ] Self-review: `Skill({ skill: "code-review" })` run
-- [ ] Security review: `Skill({ skill: "security-review" })` run (Risk High)
-- [ ] `Skill({ skill: "migration-safety" })` run
-- [ ] Lint passes
-- [ ] Tests written AND pass — output pasted into `tasks/TASK_REVIEW_T044.md` (Hard-Stop Gate 5)
+- [x] Implementation done
+- [x] Self-review: `Skill({ skill: "code-review" })` run
+- [x] Security review: `Skill({ skill: "security-review" })` run (Risk High)
+- [x] `Skill({ skill: "migration-safety" })` run
+- [x] Lint passes
+- [x] Tests written AND pass — output pasted into `tasks/TASK_REVIEW_T044.md` (Hard-Stop Gate 5)
 - [ ] Auto verify run passes
-- [ ] Supervisor notified: task ready for Stage 4 review
+- [x] Supervisor notified: task ready for Stage 4 review
+
+---
+
+## Questions Log
+
+- 2026-12-10 DEBATE What is the `scan` argument of `upsertSkills`, does `upsertSkills` write `skill_scans`, and where do `first_seen`/`last_seen` come from? → `scan` is the handle `{ id: number; startedAt: Date }` that `recordScan` returns at start (`started_at` from the database clock). `upsertSkills` writes only `skills` rows in one transaction, sorted by `(repo_id, path)`; insert sets `first_seen = last_seen = scan.startedAt`; on conflict `first_seen = LEAST(old, new)`, `last_seen = GREATEST(old, new)`. Every `skill_scans` write is `recordScan`'s, on the pool, outside the skills transaction (start: insert; finish: update `finished_at`, `status`, `skill_count`, `error`). No `scan_id` column on `skills`. (Advocate 1: handle `{ id, startedAt }`, upsert writes only skills, timestamps from `scan.startedAt`; Advocate 2: the same handle, LEAST/GREATEST as `save.ts`, finish is a plain UPDATE; Advocate 3: the same, `startedAt` taken from the database, the smallest safe thing) ⚠ decided for you — please review (reports/question_T044_20261210T114500.html)
+- 2026-12-10 DEBATE How do `db.test.ts` and `skills.test.ts` share one test database without breaking each other? → Run the db package's test files one at a time (`--test-concurrency=1` in `packages/db/package.json` `test`); one shared drop list of all five tables (`ideas, runs, skills, skill_scans, schema_migrations`) exported from `packages/db/src/util.ts`, used by both test files and by the loopback-guard message; `db.test.ts` pins become `["001_ideas.sql", "002_skills.sql"]`; `util.test.ts` regex follows the new message. A schema per file was not chosen (the larger change; `memory/decisions.md:68` deferred it). (Advocate 1: `--test-concurrency=1` plus one shared drop list; Advocate 2: the same, constant exported from `util.ts`; Advocate 3: the same one flag, the smallest safe thing) ⚠ decided for you — please review (reports/question_T044_20261210T114500.html)
+- 2026-12-10 DEBATE (Stage 4 finding: `upsertSkills` stores a NaN or infinite `score`, negative `stars`, a negative `repo_id`) Should bad numeric values be refused, and where? → Three named CHECKs in `002_skills.sql` while it is still unmerged: `score` finite (`score > '-Infinity' AND score < 'Infinity'`, which also refuses NaN), `stars >= 0`, `repo_id >= 0`; no 0..100 range (the scale is T045's); no second check in `upsertSkills`; one negative test per CHECK. This goes one step beyond AC 1's list (it adds constraints, no column changes). (Advocate 1: the three CHECKs in the migration only; Advocate 2: the same three CHECKs, no range, no TypeScript check; Advocate 3: the same three CHECKs, the smallest safe thing) ⚠ decided for you — please review (reports/question_T044_20261210T114500.html)
+
+**Files to change — added by the second Debate**: `packages/db/package.json` (test script flag only), `packages/db/src/util.ts` (shared drop list + guard message), `packages/db/src/util.test.ts` (message regex), `packages/db/src/db.test.ts` (drop list, migration pins).

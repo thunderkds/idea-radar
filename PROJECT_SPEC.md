@@ -53,7 +53,7 @@ flowchart LR
 |---|---|---|
 | Contract | JSON Schema for a submission | `ideas/schema.json` |
 | Ideas package | types, validator | `packages/ideas/` |
-| DB package | pool, migrations, idea upsert/queries, run log | `packages/db/` (T033) |
+| DB package | pool, migrations, idea upsert/queries, run log, skill upsert/list/get, scan log | `packages/db/` (T033, T044) |
 | MCP server + dashboard | HTTP, auth (3 tokens), MCP tools, dashboard pages, `/health` | `apps/mcp/` |
 | Routine prompt | what the routine researches and how it submits | `routines/daily-ideas.md` |
 | Skill hub package | skill types, quality score (weights in `scoring.ts`), GitHub skill source, `skillhub:scan` and `skillhub:pull` CLIs | `packages/skillhub/` (T045–T047) |
@@ -140,3 +140,4 @@ Frontend-Implementer is not used in v2 (no UI; dashboard deferred).
 | 2026-11-10 | v1 scraping retired; files-as-database chosen over Postgres (BRAINSTORMING_LOG.md Option C) | Stage 0 |
 | 2026-11-10 | Routines (now "scheduled tasks") push to `claude/*` unless the prompt directs another branch; the "Allow unrestricted branch pushes" toggle from third-party posts is not in current Anthropic docs (T031) | Stage 0, T031 |
 | 2026-12-10 | Skill quality score is one pure function; every weight and threshold lives in `packages/skillhub/src/scoring.ts`; the score ranks, it is not a trust signal | T045 |
+| 2026-12-10 | PGlite hides lock interleaving, microsecond timestamps and a missing ORDER BY tie key; a review-fix commit needs its own fresh review (T044 P1 came in with a fix) | T044 |

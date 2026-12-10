@@ -36,7 +36,7 @@ test("assertLoopbackDatabaseUrl names the host but never the password, and says 
       assert.ok(err instanceof Error);
       assert.match(err.message, /prod\.example\.com/);
       assert.doesNotMatch(err.message, /secret/);
-      assert.match(err.message, /ideas, runs, schema_migrations/);
+      assert.match(err.message, /ideas, runs, skills, skill_scans, schema_migrations/);
       return true;
     },
   );

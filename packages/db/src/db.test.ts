@@ -3,7 +3,7 @@ import { after, before, describe, test } from "node:test";
 import type { Idea, IdeaFile } from "@idea-radar/ideas";
 import type pg from "pg";
 import { createPool, getIdea, listIdeas, logRejected, migrate, saveSubmission, searchIdeas, stats } from "./index.js";
-import { assertLoopbackDatabaseUrl } from "./util.js";
+import { TEST_TABLES, assertLoopbackDatabaseUrl } from "./util.js";
 
 const url = process.env.TEST_DATABASE_URL;
 if (url) assertLoopbackDatabaseUrl(url);
@@ -31,7 +31,7 @@ describe("packages/db (needs TEST_DATABASE_URL)", { skip }, () => {
   let pool: pg.Pool;
 
   const reset = async () => {
-    await pool.query("DROP TABLE IF EXISTS ideas, runs, schema_migrations");
+    await pool.query(`DROP TABLE IF EXISTS ${TEST_TABLES.join(", ")}`);
     await migrate(pool);
   };
   const rows = async () => (await pool.query("SELECT * FROM ideas ORDER BY id")).rows;
@@ -46,8 +46,8 @@ describe("packages/db (needs TEST_DATABASE_URL)", { skip }, () => {
   });
 
   test("migrate twice: tables exist, the second run applies nothing", async () => {
-    await pool.query("DROP TABLE IF EXISTS ideas, runs, schema_migrations");
-    assert.deepEqual(await migrate(pool), ["001_ideas.sql"]);
+    await pool.query(`DROP TABLE IF EXISTS ${TEST_TABLES.join(", ")}`);
+    assert.deepEqual(await migrate(pool), ["001_ideas.sql", "002_skills.sql"]);
     assert.deepEqual(await migrate(pool), []);
     const t = await pool.query(
       "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_name IN ('ideas','runs','schema_migrations') ORDER BY 1",
@@ -59,7 +59,7 @@ describe("packages/db (needs TEST_DATABASE_URL)", { skip }, () => {
     const m = await pool.query("SELECT name FROM schema_migrations");
     assert.deepEqual(
       m.rows.map((r) => r.name),
-      ["001_ideas.sql"],
+      ["001_ideas.sql", "002_skills.sql"],
     );
   });
 
