@@ -47,8 +47,8 @@ Not done: merge (yours); <auto verify: running (T182) | auto verify: <result> | 
 
 | Check | Result | Notes / output snippet |
 |-------|--------|------------------------|
-| **New test(s) cover Acceptance Criteria (file paths pasted)** | ☐ pass / ☐ fail | [test file path(s) — required before Done] |
-| Verification command run | ☐ pass / ☐ fail | [paste actual output] |
+| **New test(s) cover Acceptance Criteria (file paths pasted)** | ☑ pass | `packages/skillhub/src/sources.test.ts` (AC 1), `packages/skillhub/src/github.test.ts` (AC 5, 6: limiter, retry, budget, host guard, redaction), `packages/skillhub/src/scan.test.ts` (AC 2, 3, 4, 7, 8, 9: repo and topic entries, root and nested `SKILL.md`, `skill.md` ignored, oversize, bad frontmatter, 403 secondary then success, budget stop to `partial`, truncated tree, archived/empty/missing repos, 401, `runScan` store flow, identical rows on a re-scan), `packages/skillhub/src/cli/scan.test.ts` (AC 6: missing `GITHUB_TOKEN`, zero requests). Helper (not a test): `packages/skillhub/src/fake-github.ts`. Tests were written first; the first run failed with `ERR_MODULE_NOT_FOUND ... github.js` / `scan.js`. |
+| Verification command run | ☑ pass | Agent, 2026-12-10, branch `t046-skillhub-scan`, PGlite on a free port with `TEST_DATABASE_URL` set. `pnpm typecheck` → `packages/skillhub typecheck: Done`, `apps/mcp typecheck: Done`; `pnpm lint` → `apps/mcp lint: Done`; `pnpm format:check` → `All matched files use Prettier code style!`; `pnpm test` → `packages/ideas test: ℹ tests 13 ℹ pass 13 ℹ fail 0 ℹ skipped 0`, `packages/db test: ℹ tests 69 ℹ pass 69 ℹ fail 0 ℹ skipped 0`, `packages/skillhub test: ℹ tests 118 ℹ pass 118 ℹ fail 0 ℹ skipped 0` (before the task: 22), `apps/mcp test: ℹ tests 108 ℹ pass 108 ℹ fail 0 ℹ skipped 0`, scripts (includes `scripts/repo-hygiene.test.ts`) `ℹ tests 16 ℹ pass 16 ℹ fail 0 ℹ skipped 0`. Extra, not committed: a script ran `runScan` twice against the PGlite database with the fake GitHub; the rows `skills` held 2 and 2, and the only column that changed on the second scan was `last_seen`; `skill_scans` held two rows, both `ok`, `skill_count 2`, finished. Not run: a live scan with a real `GITHUB_TOKEN` (no token in this session). |
 | Negative cases hold | ☐ pass / ☐ fail | [paste the red run against the prior content, or the mutation diff (`git diff --stat`, non-empty) before each verdict] |
 | verify | ☐ pass / ☐ fail / ☐ N/A | [what was observed — must literally state "pass" or "fail" here too, e.g. "skill run, feature confirmed working — pass": the merge gate scans this Notes column for the word "pass", not just the Result column] |
 | Review scope bounded to the change's blast radius (affected set, not whole repo) | ☐ pass / ☐ fail | [what was reviewed vs. skipped, and why] |
@@ -85,9 +85,36 @@ $ pnpm --filter @idea-radar/skillhub test
 ℹ skipped 0
 ```
 
-**AFTER**: [same command, post-change] OR [verbatim excerpt of the new content]
+**AFTER** (agent, 2026-12-10, commit `8b90afd`):
+
+```
+$ env -u GITHUB_TOKEN pnpm skillhub:scan
+skillhub:scan: GITHUB_TOKEN is not set. Create a fine-grained token (public repositories, read-only, no scopes) and export it.
+exit=1
+$ pnpm --filter @idea-radar/skillhub test
+ℹ tests 118
+ℹ pass 118
+ℹ fail 0
+ℹ skipped 0
+```
 
 **DELTA**: [one sentence — what a user can now do that they could not before]
 
 **WITNESS**: [who ran it and when — derived from `memory/event-trace/Txxx.jsonl`, never the
 implementing agent alone]
+
+---
+
+## Notes (implementing agent)
+
+**For the user, add this line to `.env.example` (the deny rule keeps the agent out of that file):**
+
+```
+# Only for `pnpm skillhub:scan` on your machine; never set on the Railway service. Fine-grained token: public repositories, read-only, no scopes.
+GITHUB_TOKEN=
+```
+
+- Negative cases (mutation, each run red then restored with `git checkout`): host guard origin check removed → `a redirect inside api.github.com is followed; one to another host is refused ...` fails; `redact` removed → `an error never carries the token ...`; exact-name check removed → `only the exact name SKILL.md counts ...`; YAML warnings check removed → `YAML is data: custom tags ...`; concurrency 10 → 11 → `at most 10 requests are in flight`; Search 30 → 31 → `at most 30 Search calls ...`; 64 KB check removed → `SKILL.md over 64 KB ...`; token check made lenient in the CLI → `without GITHUB_TOKEN: exit 1 ...`.
+- The T044 P2 note (`skill_scans.started_at` microseconds, `last_seen` milliseconds): the scan never asks "which skills did this scan see" and `packages/db` is unchanged.
+- The `v1-scraper` tag is not in this clone. The v1 connector was read read-only from `f4570a0^:packages/connectors/src/github-api.ts` (the commit before T030 removed it).
+- Cut list kept: code search for `filename:SKILL.md`, GraphQL, ETag caching, non-default branches, cron, running `migrate` from the CLI (the server migrates at boot; the README line says so).
