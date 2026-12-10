@@ -17,6 +17,8 @@
 ---
 
 ## Index
+- [Skill hub data model: scan handle, value CHECKs, serial db tests](decisions.md#2026-12-10--skill-hub-data-model-scan-handle-value-checks-serial-db-tests-t044) — `recordScan` returns `{ id, startedAt }`; `upsertSkills` writes only `skills`; 3 CHECKs in `002_skills.sql`; `TEST_TABLES` + `--test-concurrency=1`
+- [Skill hub data model: PGlite blind spots, kit gotchas](learnings.md#2026-12-10--skill-hub-data-model-pglite-blind-spots-test-and-kit-gotchas-t044) — PGlite: no interleaving, ms clock, index order hides a missing sort key; `typeof` before `Math.trunc`; board and `--start` on the main checkout
 - [No Railway for now: local run](decisions.md#2026-12-10--no-railway-for-now-the-server-runs-on-the-owners-machine-t031) — owner defers the Railway deploy; built server + file PGlite on 55433, tokens in `~/.idea-radar/env`; cloud routine cannot reach localhost
 - [Dashboard UX: layout, test and live-check gotchas](learnings.md#2026-11-11--dashboard-ux-redesign-layout-decisions-test-and-live-check-gotchas-t039) — bucket = first tag; no `white-space` in PAGE_CSS; click stretched cards by coordinates; `pkill -f` kills your own shell
 - [CI dry run via draft PR; v2.1 green on Postgres 16](learnings.md#2026-11-11--first-real-ci-run-of-v21-dry-run-through-a-draft-pr-t033-t036) — ci.yml triggers only on main push and PRs; PR #1 131/131 on a real Postgres 16, 0 skipped

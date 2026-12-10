@@ -112,13 +112,13 @@ Key on numeric `repo_id` + `path`, never `repo_full_name` (renames). Export the 
 
 ## Edge Case Checklist
 
-- [ ] Repo-root skill (`SKILL.md` at repo root): `path = ''`, public id `<repo_id>:`
-- [ ] Path with spaces or unicode stays exact (no trimming or lower-casing)
-- [ ] `license_spdx` NULL (no license) is stored and listed, not dropped
-- [ ] `limit` above 100 or negative / `offset` negative is clamped, not passed to SQL
-- [ ] Migration safe on a DB that already has `ideas` data (additive only)
-- [ ] Pin-test pre-flight: grep `scripts/` and `packages/db/src/*.test.ts` for migration counts or file lists
-- [ ] Stale references: `PROJECT_SPEC.md` table "DB package" row mentions ideas/runs only — add skills
+- [x] Repo-root skill (`SKILL.md` at repo root): `path = ''`, public id `<repo_id>:`
+- [x] Path with spaces or unicode stays exact (no trimming or lower-casing)
+- [x] `license_spdx` NULL (no license) is stored and listed, not dropped
+- [x] `limit` above 100 or negative / `offset` negative is clamped, not passed to SQL
+- [x] Migration safe on a DB that already has `ideas` data (additive only)
+- [x] Pin-test pre-flight: grep `scripts/` and `packages/db/src/*.test.ts` for migration counts or file lists
+- [x] Stale references: `PROJECT_SPEC.md` table "DB package" row mentions ideas/runs only — add skills
 
 ---
 
@@ -152,14 +152,14 @@ Write `skills.test.ts` first (red: module missing), then the migration and funct
 
 ## Completion Checklist
 
-- [ ] Implementation done
-- [ ] Self-review: `Skill({ skill: "code-review" })` run
-- [ ] Security review: `Skill({ skill: "security-review" })` run (Risk High)
-- [ ] `Skill({ skill: "migration-safety" })` run
-- [ ] Lint passes
-- [ ] Tests written AND pass — output pasted into `tasks/TASK_REVIEW_T044.md` (Hard-Stop Gate 5)
+- [x] Implementation done
+- [x] Self-review: `Skill({ skill: "code-review" })` run
+- [x] Security review: `Skill({ skill: "security-review" })` run (Risk High)
+- [x] `Skill({ skill: "migration-safety" })` run
+- [x] Lint passes
+- [x] Tests written AND pass — output pasted into `tasks/TASK_REVIEW_T044.md` (Hard-Stop Gate 5)
 - [ ] Auto verify run passes
-- [ ] Supervisor notified: task ready for Stage 4 review
+- [x] Supervisor notified: task ready for Stage 4 review
 
 ---
 
