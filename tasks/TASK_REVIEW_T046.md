@@ -67,8 +67,23 @@ Not done: merge (yours); <auto verify: running (T182) | auto verify: <result> | 
 > **before any implementation commit exists**; if it does not (docs, templates, skill-instruction
 > text), BEFORE is the **verbatim prior content** of what changed — a quoted excerpt, not a command.
 
-**BEFORE**: [pasted timestamped command output showing the thing absent/failing, captured before the
-first implementation commit] OR [verbatim excerpt of the prior content, for non-executable changes]
+**BEFORE** (captured 2026-12-10T16:01:07Z, branch `t046-skillhub-scan` at `f82cb5e`, before any implementation commit):
+
+```
+$ date -u; pnpm skillhub:scan
+Thu Dec 10 04:01:07 PM UTC 2026
+undefined
+ ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command "skillhub:scan" not found
+$ ls skill-hub
+"skill-hub": No such file or directory (os error 2)
+$ ls packages/skillhub/src
+index.ts  scoring.test.ts  scoring.ts  types.ts
+$ pnpm --filter @idea-radar/skillhub test
+ℹ tests 22
+ℹ pass 22
+ℹ fail 0
+ℹ skipped 0
+```
 
 **AFTER**: [same command, post-change] OR [verbatim excerpt of the new content]
 
