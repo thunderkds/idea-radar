@@ -51,7 +51,9 @@ Owner (2026-12-08): "'Pull' copies a chosen skill straight into our source. Keep
 
 ## Dependencies & Reachability
 
-**Depends on**: T046 — scanned skill rows with a pinned `commit_sha`, the GitHub client and limiter; T044 — `getSkill`
+**Depends on**: T046, T044
+
+**Dependency notes**: T046 — scanned skill rows with a pinned `commit_sha`, the GitHub client and limiter; T044 — `getSkill`
 
 **Entry point**: `skillhub:pull` (root `package.json` script)
 

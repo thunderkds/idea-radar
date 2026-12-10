@@ -50,7 +50,9 @@ Owner (2026-12-08): "Show each skill in the dashboard with: source, description,
 
 ## Dependencies & Reachability
 
-**Depends on**: T044 — `listSkills`; T046 — real scanned rows for verify; T047 — the `skillhub:pull` command the page shows
+**Depends on**: T044, T046, T047
+
+**Dependency notes**: T044 — `listSkills`; T046 — real scanned rows for verify; T047 — the `skillhub:pull` command the page shows
 
 **Entry point**: `/skills` (route in `apps/mcp/src/dashboard.ts`) and the `Skill hub` link in the dashboard header
 

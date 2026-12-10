@@ -51,7 +51,9 @@ Owner (2026-12-08): "Scan a configurable list of online skill sources (for examp
 
 ## Dependencies & Reachability
 
-**Depends on**: T044 — `upsertSkills`, `recordScan` and migration 002; T045 — `@idea-radar/skillhub` package, `SkillCandidate`, `scoreSkill`
+**Depends on**: T044, T045
+
+**Dependency notes**: T044 — `upsertSkills`, `recordScan` and migration 002; T045 — `@idea-radar/skillhub` package, `SkillCandidate`, `scoreSkill`
 
 **Entry point**: `skillhub:scan` (root `package.json` script)
 
