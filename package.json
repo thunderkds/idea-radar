@@ -11,7 +11,8 @@
     "typecheck": "pnpm --filter \"./packages/**\" build && pnpm -r typecheck",
     "lint": "pnpm -r lint && eslint scripts eslint.config.js",
     "format:check": "prettier --check packages apps scripts eslint.config.js",
-    "test": "pnpm -r test && tsx --conditions=source --test \"scripts/**/*.test.ts\""
+    "test": "pnpm -r test && tsx --conditions=source --test \"scripts/**/*.test.ts\"",
+    "skillhub:scan": "tsx --conditions=source packages/skillhub/src/cli/scan.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
