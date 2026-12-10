@@ -12,13 +12,13 @@
 > Skill hub (2026-12-08, owner request; `PRD.md` FR-011–FR-017): T044 ∥ T045 → T046 → T047 → T048; T049 (review gate) after T047. T043 stays reserved for the deferred `api.github.com` routine source (T042 guide).
 
 ### Todo
-- [ ] **T045** — Skill hub package `packages/skillhub` + quality score (weights only in `scoring.ts`) | backend-developer | C1 | Risk: High | P1 | Guide: `tasks/TASK_GUIDE_T045.md` | Depends on: none | Planned 2026-12-08 (owner: ticket 1, split; Risk High set by the owner for ticket 1)
 - [ ] **T046** — Skill hub scan: GitHub skill source (`skill-hub/sources.json`, REST API, rate limits) + `pnpm skillhub:scan` | backend-developer | C2 | Risk: High | P1 | Guide: `tasks/TASK_GUIDE_T046.md` | Depends on: T044, T045 | Planned 2026-12-08; live verify needs `GITHUB_TOKEN`
 - [ ] **T047** — Skill hub pull: `pnpm skillhub:pull <id>` into `skill-hub/pulled/` at the pinned commit, `PROVENANCE.json` + license, never runs; README not-reviewed note | backend-developer | C2 | Risk: High | P1 | Guide: `tasks/TASK_GUIDE_T047.md` | Depends on: T046 | Planned 2026-12-08; live verify needs `GITHUB_TOKEN`
 - [ ] **T048** — Skill hub dashboard page `/skills` (read-only, score order, pull command, not-reviewed notice) | frontend-developer | C2 | Risk: High | P1 | Guide: `tasks/TASK_GUIDE_T048.md` | Depends on: T044, T046, T047 | Planned 2026-12-08; UI task (Gate 6)
 - [ ] **T049** — Skill hub review gate: license check, risky-content flags, owner confirmation before use (follow-up) | backend-developer | C2 | Risk: High | P2 | Guide: `tasks/TASK_GUIDE_T049.md` | Depends on: T047 | Planned 2026-12-08 (owner: ticket 2, follow-up reminder); 3 open questions for the owner before pickup
 
 ### In Progress
+- [ ] **T045** — Skill hub package `packages/skillhub` + quality score (weights only in `scoring.ts`) | backend-developer | C1 | Risk: High | P1 | Guide: `tasks/TASK_GUIDE_T045.md` | Depends on: none | Planned 2026-12-08 (owner: ticket 1, split; Risk High set by the owner for ticket 1) | PR/branch: `t045-skillhub-score` | Started 2026-12-10: worktree `/home/hungnguyenhuu/.easy-brain/worktrees/idea-radar/T045`, branch `t045-skillhub-score`
 - [ ] **T044** — Skill hub data model: migration `002_skills.sql`, `upsertSkills`/`listSkills`/`getSkill`/`recordScan` | backend-developer | C2 | Risk: High | P1 | Guide: `tasks/TASK_GUIDE_T044.md` | Depends on: none | Planned 2026-12-08 (owner: Skill hub ticket 1, split) | PR/branch: `t044-skill-data-model` | Started 2026-12-10: worktree `/home/hungnguyenhuu/.easy-brain/worktrees/idea-radar/T044`, branch `t044-skill-data-model`
 
 ### Ready for Review
