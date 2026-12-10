@@ -113,6 +113,14 @@ test("stars: log-scaled, capped, and zero for 0", () => {
   closeTo(atCap - base, WEIGHTS.stars * 100);
 });
 
+test("stars cap: on a weak candidate, stars far above the cap score the same as stars at the cap", () => {
+  const weak = { licenseSpdx: null, pushedAt: daysAgo(1000), description: "", name: "" };
+  const atCap = score({ ...weak, stars: THRESHOLDS.starsCap });
+  assert.ok(atCap < 50, "the weak candidate leaves headroom above the cap");
+  closeTo(score({ ...weak, stars: THRESHOLDS.starsCap * 100 }), atCap);
+  closeTo(score({ ...weak, stars: Number.POSITIVE_INFINITY }), atCap);
+});
+
 test("recency: full at 30 days or less, zero at 365 days or more, falling between", () => {
   const fresh = score({ pushedAt: daysAgo(0) });
   closeTo(score({ pushedAt: daysAgo(THRESHOLDS.recencyFullDays) }), fresh);
@@ -133,6 +141,19 @@ test("recency uses skillUpdatedAt when present, else pushedAt", () => {
     score({ pushedAt: daysAgo(1), skillUpdatedAt: daysAgo(900) }),
     score({ pushedAt: daysAgo(900), skillUpdatedAt: null }),
   );
+});
+
+test("recency: an empty or blank skillUpdatedAt falls back to pushedAt", () => {
+  const expected = score({ pushedAt: daysAgo(200), skillUpdatedAt: null });
+  assert.equal(score({ pushedAt: daysAgo(200), skillUpdatedAt: "" }), expected);
+  assert.equal(score({ pushedAt: daysAgo(200), skillUpdatedAt: "   " }), expected);
+});
+
+test("stars: a non-number (numeric string) scores like 0 stars", () => {
+  const zero = score({ stars: 0 });
+  assert.equal(score({ stars: "5000" as unknown as number }), zero);
+  assert.equal(score({ stars: null as unknown as number }), zero);
+  assert.equal(score({ stars: undefined as unknown as number }), zero);
 });
 
 test("license: permissive > other SPDX > none", () => {
@@ -157,6 +178,9 @@ test("license: every permissive SPDX in the list scores like MIT; empty string i
     assert.equal(score({ licenseSpdx: id }), mit, id);
   }
   assert.equal(score({ licenseSpdx: "" }), score({ licenseSpdx: null }));
+  // case and surrounding spaces do not matter
+  assert.equal(score({ licenseSpdx: "mit" }), mit);
+  assert.equal(score({ licenseSpdx: " MIT " }), mit);
   // copyleft is known but not in the permissive list
   assert.ok(score({ licenseSpdx: "GPL-3.0-only" }) < mit);
 });
@@ -197,6 +221,16 @@ test("boundary: 0 stars, no license, empty description, future date, NaN stars n
   }
 });
 
+test("boundary: an invalid or non-Date now never throws and scores zero recency", () => {
+  const noRecency = score({ pushedAt: daysAgo(3000) });
+  const badNows: unknown[] = [new Date(Number.NaN), undefined, null, "2026-12-10", 1796860800000];
+  for (const now of badNows) {
+    const s = scoreSkill(candidate(), now as Date);
+    assert.ok(Number.isFinite(s) && s >= 0 && s <= 100, String(now) + " -> " + s);
+    closeTo(s, noRecency, String(now));
+  }
+});
+
 test("boundary: a future date counts as fresh; an unparsable date counts as stale", () => {
   closeTo(score({ pushedAt: daysAgo(-30) }), score({ pushedAt: daysAgo(0) }));
   closeTo(score({ pushedAt: "not a date" }), score({ pushedAt: daysAgo(3000) }));
@@ -209,7 +243,8 @@ test("boundary: NaN stars scores like 0 stars", () => {
 // AC6: weights and thresholds are defined in scoring.ts only.
 test("no other source file declares score weights or thresholds", () => {
   const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
-  const declaration = /\b(const|let|var)\s+(WEIGHTS|THRESHOLDS|[A-Z_]*(WEIGHT|THRESHOLD)S?)\b/;
+  // a declaration whose identifier contains "weight" or "threshold", in any case
+  const declaration = /\b(const|let|var)\s+[\w$]*(weight|threshold)[\w$]*/i;
   const offenders: string[] = [];
   const walk = (dir: string): void => {
     for (const entry of readdirSync(dir)) {
@@ -217,7 +252,7 @@ test("no other source file declares score weights or thresholds", () => {
       const full = join(dir, entry);
       if (statSync(full).isDirectory()) {
         walk(full);
-      } else if (full.endsWith(".ts") && !full.endsWith(".test.ts")) {
+      } else if (/\.(ts|js|mjs|cjs)$/.test(full) && !/\.test\.(ts|js|mjs|cjs)$/.test(full)) {
         if (relative(repoRoot, full) === "packages/skillhub/src/scoring.ts") continue;
         if (declaration.test(readFileSync(full, "utf8"))) offenders.push(relative(repoRoot, full));
       }

@@ -43,15 +43,16 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /** Each component returns a value in [0, 1]. */
 
 function starsComponent(stars: number): number {
-  if (!(stars > 0)) return 0; // 0, negative and NaN
+  if (typeof stars !== "number" || !(stars > 0)) return 0; // 0, negative, NaN, non-number
   return Math.min(1, Math.log10(1 + stars) / Math.log10(1 + THRESHOLDS.starsCap));
 }
 
 function recencyComponent(candidate: SkillCandidate, now: Date): number {
-  const updated = Date.parse(candidate.skillUpdatedAt ?? candidate.pushedAt);
+  if (!(now instanceof Date) || Number.isNaN(now.getTime())) return 0;
+  const skillUpdatedAt = typeof candidate.skillUpdatedAt === "string" ? candidate.skillUpdatedAt.trim() : "";
+  const updated = Date.parse(skillUpdatedAt !== "" ? skillUpdatedAt : candidate.pushedAt);
   if (Number.isNaN(updated)) return 0;
   const ageDays = (now.getTime() - updated) / DAY_MS;
-  if (Number.isNaN(ageDays)) return 0;
   if (ageDays <= THRESHOLDS.recencyFullDays) return 1;
   if (ageDays >= THRESHOLDS.recencyZeroDays) return 0;
   return (THRESHOLDS.recencyZeroDays - ageDays) / (THRESHOLDS.recencyZeroDays - THRESHOLDS.recencyFullDays);
@@ -78,7 +79,8 @@ function nameComponent(name: string): number {
 
 /**
  * Quality score of a skill, 0 to 100. Pure: the result depends only on the arguments;
- * `now` is passed in so the caller owns the clock. Never throws on odd input.
+ * `now` is passed in so the caller owns the clock. Never throws for a candidate object of JSON
+ * values (string, number, null, missing fields) and any `now`; an invalid `now` gives zero recency.
  */
 export function scoreSkill(candidate: SkillCandidate, now: Date): number {
   const total =
