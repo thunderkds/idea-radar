@@ -14,6 +14,78 @@ How the parts fit: the routine calls the MCP tool `submit_ideas` (write token). 
 Postgres. Claude Code and Claude Desktop read them with `list_ideas`, `search_ideas` and `get_idea` (read
 token). You read them in a browser on the dashboard (dashboard token). The routine never touches the repo.
 
+> **Current setup (owner decision, 2026-12-10): no Railway for now; the server runs on your own machine.**
+> Follow "Run locally" below. Sections 1 and 3 (Railway and the cloud routine) stay here for the day you host
+> the server; nothing in `railway.json` changed.
+
+## Run locally
+
+You need Node 22, pnpm 9 and `openssl`. No Railway account and no Docker.
+
+1. Build once (and again after each `git pull`):
+
+   ```bash
+   pnpm install --frozen-lockfile
+   pnpm build
+   ```
+
+2. Make the three tokens once and keep them in a file outside the repo, so they stay the same after a restart:
+
+   ```bash
+   mkdir -p ~/.idea-radar && chmod 700 ~/.idea-radar
+   {
+     echo "DATABASE_URL=postgres://postgres:postgres@127.0.0.1:55433/postgres"
+     echo "MCP_TOKEN=$(openssl rand -hex 32)"
+     echo "MCP_WRITE_TOKEN=$(openssl rand -hex 32)"
+     echo "DASHBOARD_TOKEN=$(openssl rand -hex 32)"
+   } > ~/.idea-radar/env
+   chmod 600 ~/.idea-radar/env
+   ```
+
+3. Terminal 1, the database. This is PGlite (Postgres in one process) that keeps its data in
+   `~/.idea-radar/pgdata` and listens on this machine only:
+
+   ```bash
+   pnpm --filter @idea-radar/db exec pglite-server --db="$HOME/.idea-radar/pgdata" \
+     --port=55433 --max-connections=10 --extensions=pg_trgm
+   ```
+
+   A Postgres you already run works too: put its URL in `DATABASE_URL` in `~/.idea-radar/env`.
+
+4. Terminal 2, the server. It creates its tables itself at boot:
+
+   ```bash
+   set -a; . ~/.idea-radar/env; set +a
+   node apps/mcp/dist/index.js          # prints: listening on port 8080
+   ```
+
+5. Check it and use it:
+
+   ```bash
+   curl -fsS http://localhost:8080/health      # {"ok":true}
+   ```
+
+   - Dashboard: open <http://localhost:8080/login> and enter `DASHBOARD_TOKEN`.
+   - Claude Code, read tools:
+
+     ```bash
+     claude mcp add --transport http --scope user idea-radar http://localhost:8080/mcp \
+       --header "Authorization: Bearer <MCP_TOKEN>"
+     ```
+
+Limits of a local run:
+
+- **The cloud routine (section 3) cannot reach `localhost`.** A claude.ai connector needs a public `https` URL.
+  Until you host the server, send ideas from a Claude Code session on this machine: add a second server entry
+  with `MCP_WRITE_TOKEN` (for example the name `idea-radar-write`), then run the prompt in
+  [`routines/daily-ideas.md`](../routines/daily-ideas.md) in that session. Do not expose the local port to the
+  internet without `https`.
+- The server and the database stop when you close the terminals or the machine sleeps. The data stays in
+  `~/.idea-radar/pgdata`.
+- Do not point `TEST_DATABASE_URL` at port 55433: the database tests drop the `ideas` table. `pnpm --filter
+  @idea-radar/db test:server` uses port 55432 and memory only, so it never touches this data.
+- Set `PORT` in `~/.idea-radar/env` if 8080 is taken.
+
 ## 1. Railway: deploy the MCP server and Postgres
 
 1. Generate three tokens, one for each job. Each must be at least 32 characters and all three must be different,

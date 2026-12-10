@@ -17,6 +17,7 @@
 ---
 
 ## Index
+- [No Railway for now: local run](decisions.md#2026-12-10--no-railway-for-now-the-server-runs-on-the-owners-machine-t031) — owner defers the Railway deploy; built server + file PGlite on 55433, tokens in `~/.idea-radar/env`; cloud routine cannot reach localhost
 - [Dashboard UX: layout, test and live-check gotchas](learnings.md#2026-11-11--dashboard-ux-redesign-layout-decisions-test-and-live-check-gotchas-t039) — bucket = first tag; no `white-space` in PAGE_CSS; click stretched cards by coordinates; `pkill -f` kills your own shell
 - [CI dry run via draft PR; v2.1 green on Postgres 16](learnings.md#2026-11-11--first-real-ci-run-of-v21-dry-run-through-a-draft-pr-t033-t036) — ci.yml triggers only on main push and PRs; PR #1 131/131 on a real Postgres 16, 0 skipped
 - [Routine writes only via connector](decisions.md#2026-11-11--routine-writes-only-through-the-connector-the-write-token-stays-out-of-the-models-context-t036) — one `submit_ideas` call, no repo access; write token in connector header, not env; git ingest removed

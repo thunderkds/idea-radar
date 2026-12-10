@@ -1,5 +1,5 @@
 # PROJECT_KANBAN.md
-**Last updated**: 2026-12-08
+**Last updated**: 2026-12-10
 
 > Compact task board. Full context lives in `PROJECT_SPEC.md` and `PRD.md` (v2, 2026-11-10). v1 rows keep their `HUN-1xx` Linear mapping; v2 tasks (T028+) have no Linear issue.
 
@@ -35,7 +35,7 @@
 - [x] **T034** — MCP `submit_ideas` write tool + read tools on Postgres | backend-developer | C2 | Risk: High | P0 | PR/branch: `t034-mcp-submit-ideas` | Started 2026-11-10: worktree `.claude/worktrees/T034` | Ready 2026-11-10: code-review (no P0/P1; P2×2: `.env.example` not updated (permission rule, user applies), `createPool` has no connect timeout (packages/db follow-up); P3×2), security-review clean, tests 96/96 + lint + typecheck, mutation red 1/1, 1 Debate (/health is {ok} only, AC5 amended) | Done 2026-11-10: auto verify pass (session c38593bc-2b82-4f19-865a-bf2180d6fb98, commit e42e6973e985c37f2dcae5495b03277ee7e4014a) | Merged 2026-11-11 into main (228341d) on the user's `[admin]` request naming T034; full suite on merged main 96/96 against a loopback PGlite (TEST_DATABASE_URL), 0 skipped. T035 and T036 are unblocked. `.env.example` still needs the user's edit (permission rule)
 - [x] **T033** — Postgres store for ideas (packages/db) | backend-developer | C2 | Risk: High | P0 | PR/branch: `t033-postgres-store` | Started 2026-11-10: worktree `.claude/worktrees/T033` | Ready 2026-11-10: code-review (no P0/P1; P2 test DROP TABLE host guard fixed after a 3-Advocate Debate, P3×2), security-review clean, tests 23/23 + lint + typecheck, mutation red 1/1, auto verify pass (commit 9c1924c) | Done 2026-11-10: auto verify pass (session 55333ccf-4480-4664-9ceb-881b0511c7a0, commit 0afe23c5522f6d9b4d3ba5dafbdd9a29cf49f777) | Merged 2026-11-10 into main (fccdc37)
 - [x] **T032** — `ideas:check DIR`: fail on missing folder, relative paths from caller, full count | Supervisor | C1 | Risk: Low | P2 | PR/branch: `t032-ideas-check-paths` | Track: minimal | Record: tasks/MINIMAL_LOG.md | Won't do 2026-11-10: superseded by v2.1 (T036 removes `ideas:check`); auto verify fail (relative path resolves from repo root, not the caller) — branch left unmerged
-- [x] **T031** — Railway deploy config and routine/MCP setup docs | common-infrastructure | C1 | Risk: Medium | P1 | PR/branch: `t031-railway-deploy` | Started 2026-11-10: worktree `.claude/worktrees/T031` | Ready 2026-11-10: code-review (P2 start-cmd fixed), security-review clean, clean-clone build+start+health ok | Done 2026-11-10: auto verify pass (session e4834ff2-1ba3-4a6e-b91c-fcab428dc6e3, commit c1812a9ec1f2fe14e5d62341b660495cdea1ea46)
+- [x] **T031** — Railway deploy config and routine/MCP setup docs | common-infrastructure | C1 | Risk: Medium | P1 | PR/branch: `t031-railway-deploy` | Started 2026-11-10: worktree `.claude/worktrees/T031` | Ready 2026-11-10: code-review (P2 start-cmd fixed), security-review clean, clean-clone build+start+health ok | Done 2026-11-10: auto verify pass (session e4834ff2-1ba3-4a6e-b91c-fcab428dc6e3, commit c1812a9ec1f2fe14e5d62341b660495cdea1ea46) | Owner decision 2026-12-10: "no Railway for now, let it run on local for now" — the live Railway deploy is deferred, not cancelled; `railway.json` and the Railway steps stay as written; the server runs on the owner's machine by `docs/deploy.md` § "Run locally" (checked 2026-12-10 on main `012ea48`: built server + file-backed PGlite, `/health` `{"ok":true}`, `/login` 200, `/mcp` 401 without a token, read tools listed). Open: a cloud routine cannot reach `localhost` (see Blocked)
 - [x] **T030** — Retire the v1 scraping stack | common-infrastructure | C2 | Risk: Medium | P1 | PR/branch: `t030-retire-v1` | Started 2026-11-10: worktree `.claude/worktrees/T030` | Ready 2026-11-10: code-review (P2 fixed), security-review clean, clean-build suite green | Done 2026-11-10: auto verify pass (session b0d2c4b0-6752-42a0-bc5b-6609b31971de, commit ce251960c39896fbe23abbf6d3241db3248c1ffe)
 - [x] **T029** — Hosted read-only MCP server (list/search/get ideas) | backend-developer | C2 | Risk: High | P0 | PR/branch: `t029-mcp-server` (stacked on `t028-idea-contract`) | Started 2026-11-10: worktree `.claude/worktrees/T029` | Ready 2026-11-10: code-review (P3×3), security-review clean (+1 P1 crash fix), tests 36/36, 1 Debate | Done 2026-11-10: auto verify pass (session 61b8d274-6e05-4378-a6e4-9130d85256bd, commit b4ce424d03e748c27366198fe609bb8b97fffe5e)
 - [x] **T028** — Idea-file contract, validator and routine prompt | backend-developer | C2 | Risk: Medium | P0 | PR/branch: `t028-idea-contract` | Started 2026-11-10: worktree `.claude/worktrees/T028` | Ready 2026-11-10: code-review (P2×2 fixed), security-review clean, tests 25/25 | Done 2026-11-10: auto verify pass (session 442a34c1-8344-454a-9e3d-863b9c70c4c3, commit e10608742bb13d0654091711050bd1d5409900bc)
@@ -73,7 +73,7 @@
 
 | Task | Reason | Waiting on |
 |------|--------|-----------|
-| T031 | Live Railway deploy and routine creation need the user's Railway and claude.ai logins | user |
+| T031 | Live Railway deploy deferred by the owner 2026-12-10 ("no Railway for now, let it run on local for now"); the server runs locally (`docs/deploy.md` § "Run locally"). The daily cloud routine needs a public URL for its connector, so it cannot reach a local server: until the owner hosts the server or opens a tunnel, ideas are sent from a local Claude Code session that holds the write token | owner: say when to host it (Railway or another host) |
 
 ---
 
@@ -87,7 +87,7 @@
 | 3 Execution | ✅ Done 2026-11-10 (T028–T031 merged to main) |
 | 4 Review | ✅ Done (code-review + security-review per task) |
 | 5 Integration & Verify | ✅ auto verify pass ×4; live deploy + routine creation are the user's (logins) |
-| v2.1 (MCP ingest → Postgres → dashboard) | ✅ Done 2026-11-11 (T033–T036 merged to main; live Railway deploy and routine creation are the user's: logins) |
+| v2.1 (MCP ingest → Postgres → dashboard) | ✅ Done 2026-11-11 (T033–T036 merged to main; live Railway deploy deferred by the owner 2026-12-10, the server runs locally for now; routine creation is the user's: logins, and it needs a public URL) |
 
 ## Follow-ups (no guide yet — need a TASK_GUIDE before work)
 

@@ -86,3 +86,10 @@
 **Why**: the routine reads untrusted web pages, so it must not be able to push to `main` (the v2 risk) and should not hold a token its model can read. The write token only allows schema-valid idea rows, which the dashboard escapes.
 **Revisit when**: the first real run shows the claude.ai connector menu or header behavior differs from `docs/deploy.md`, or tool results (`list_ideas`) are shown to carry injected text (extend the prompt's untrusted-content rule).
 **Files**: `routines/daily-ideas.md`, `docs/deploy.md`, `railway.json`, `.github/workflows/ci.yml`, `packages/ideas/src/index.ts`, `scripts/repo-hygiene.test.ts`
+
+### 2026-12-10 — No Railway for now: the server runs on the owner's machine (T031)
+**Decision**: the live Railway deploy is deferred, not cancelled. The owner runs the built server (`node apps/mcp/dist/index.js`) on their own machine against a file-backed PGlite (`pglite-server --db="$HOME/.idea-radar/pgdata" --port=55433 --extensions=pg_trgm`) or any local Postgres, with the tokens in `~/.idea-radar/env` outside the repo. `railway.json`, the Railway steps and the routine steps in `docs/deploy.md` stay unchanged for the day the server is hosted. No code changed.
+**Why**: owner, 2026-12-10: "no Railway for now, let it run on local for now".
+**Consequence**: the daily cloud routine cannot reach `localhost` (a claude.ai connector needs a public `https` URL), so until the server is hosted ideas are sent from a local Claude Code session that holds `MCP_WRITE_TOKEN`. That session's model can read its own config, so the "write token stays out of the model's context" property of the T036 decision does not hold for a local run. The local data port is 55433 because the database tests drop `ideas` on whatever `TEST_DATABASE_URL` names (`test:server` uses 55432, memory only).
+**Revisit when**: the owner wants the unattended daily run or a second reader (host on Railway or another host), or a tunnel is proposed (needs `https` and a security look first).
+**Files**: `docs/deploy.md` (§ "Run locally"), `PROJECT_KANBAN.md` (T031 row, Blocked), `railway.json` (unchanged)
