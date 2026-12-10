@@ -58,7 +58,11 @@ export interface ScanResult {
   error?: string;
 }
 
-/** Postgres text cannot hold NUL; strip it so one hostile skill cannot abort a whole batch. */
+/**
+ * Postgres text cannot hold NUL; strip it so one hostile skill cannot abort a whole batch. Applied to
+ * repo_full_name, source, name, description, license_spdx (and the scan error). NOT applied to `path` (it is a key,
+ * so stripping could merge two skills) or `commit_sha`: a NUL there fails the batch.
+ */
 const noNul = (text: string): string => text.replaceAll("\u0000", "");
 
 /**
@@ -84,7 +88,7 @@ ON CONFLICT (repo_id, path) DO UPDATE SET
   last_seen        = GREATEST(skills.last_seen, EXCLUDED.last_seen)`;
 
 /**
- * Save a batch of skills in ONE transaction: any error (for example a bad `commit_sha`) rolls the whole batch back
+ * Save a batch of skills in ONE transaction: any error (for example a bad `commit_sha`, a NaN or infinite `score`, negative `stars` or `repo_id`: the database refuses them) rolls the whole batch back
  * and is rethrown. The same key twice in a batch is one row (the later entry wins). Writes `skills` only; the scan
  * log is `recordScan`'s.
  */
@@ -157,15 +161,17 @@ function toSkill(row: Row): StoredSkill {
 /** Highest score first, ties by repo_full_name then path. `q` is plain text: `%`, `_` and `\` match literally. */
 export async function listSkills(pool: pg.Pool, opts: ListSkillsOptions): Promise<StoredSkill[]> {
   const limit = Math.min(MAX_SKILL_LIMIT, clampLimit(opts.limit));
-  const offset = Number.isFinite(opts.offset) ? Math.max(0, Math.trunc(opts.offset)) : 0;
-  const q = opts.q?.trim();
+  const offset = Number.isNaN(opts.offset)
+    ? 0
+    : Math.min(Number.MAX_SAFE_INTEGER, Math.max(0, Math.trunc(opts.offset)));
+  const q = opts.q === undefined ? undefined : noNul(opts.q).trim();
   const res = await pool.query<Row>(
     `SELECT ${COLUMNS} FROM skills
       WHERE ($1::text IS NULL
              OR name ILIKE '%' || $1::text || '%'
              OR description ILIKE '%' || $1::text || '%'
              OR repo_full_name ILIKE '%' || $1::text || '%')
-      ORDER BY score DESC, repo_full_name, path
+      ORDER BY score DESC, repo_full_name, path, repo_id
       LIMIT $2 OFFSET $3`,
     [q ? escapeLike(q) : null, limit, offset],
   );
@@ -191,11 +197,16 @@ export async function getSkill(pool: pg.Pool, id: string): Promise<StoredSkill |
 export async function recordScan(pool: pg.Pool): Promise<ScanHandle>;
 export async function recordScan(pool: pg.Pool, scan: ScanHandle, result: ScanResult): Promise<void>;
 export async function recordScan(pool: pg.Pool, scan?: ScanHandle, result?: ScanResult): Promise<ScanHandle | void> {
-  if (!scan || !result) {
+  if (scan === undefined && result === undefined) {
     const res = await pool.query<{ id: string; started_at: Date }>(
       "INSERT INTO skill_scans DEFAULT VALUES RETURNING id, started_at",
     );
     return { id: Number(res.rows[0].id), startedAt: res.rows[0].started_at };
+  }
+  if (scan === undefined || result === undefined) {
+    throw new TypeError(
+      "recordScan: pass both the scan handle and the result to finish a scan, or neither to start one",
+    );
   }
   await pool.query(
     "UPDATE skill_scans SET finished_at = now(), status = $2, skill_count = $3, error = $4 WHERE id = $1",

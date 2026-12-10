@@ -252,14 +252,76 @@ describe("skills (needs TEST_DATABASE_URL)", { skip }, () => {
       await assert.rejects(pool.query("SELECT $1::text", ["a\u0000b"]), "Postgres text cannot hold NUL");
       await upsertSkills(
         pool,
-        [skill(1, "a", { name: "na\u0000me", description: "de\u0000sc", repo_full_name: "o/r\u0000" }), skill(2, "b")],
+        [
+          skill(1, "a", {
+            name: "na\u0000me",
+            description: "de\u0000sc",
+            repo_full_name: "o/r\u0000",
+            source: "so\u0000urce",
+            license_spdx: "MI\u0000T",
+          }),
+          skill(2, "b"),
+        ],
         scanAt(T1),
       );
       const got = await getSkill(pool, "1:a");
       assert.equal(got?.name, "name");
       assert.equal(got?.description, "desc");
       assert.equal(got?.repo_full_name, "o/r");
+      assert.equal(got?.source, "source");
+      assert.equal(got?.license_spdx, "MIT");
       assert.equal((await rows()).length, 2);
+    });
+
+    test("NUL in path (not stripped: it is a key) fails the batch and writes nothing", async () => {
+      await reset();
+      await assert.rejects(upsertSkills(pool, [skill(1, "a"), skill(2, "b\u0000c")], scanAt(T1)));
+      assert.equal((await rows()).length, 0);
+    });
+
+    test("NUL in commit_sha (not stripped) fails the batch and writes nothing", async () => {
+      await reset();
+      await assert.rejects(
+        upsertSkills(pool, [skill(1, "a"), skill(2, "b", { commit_sha: `${"a".repeat(39)}\u0000` })], scanAt(T1)),
+      );
+      assert.equal((await rows()).length, 0);
+    });
+
+    test("a non-finite score (NaN, Infinity, -Infinity) is refused by skills_score_finite_check; the batch writes nothing", async () => {
+      await reset();
+      for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+        await assert.rejects(
+          upsertSkills(pool, [skill(1, "a"), skill(2, "b", { score: bad })], scanAt(T1)),
+          /skills_score_finite_check/,
+          String(bad),
+        );
+      }
+      assert.equal((await rows()).length, 0);
+      await upsertSkills(pool, [skill(1, "a", { score: -3.5 }), skill(2, "b", { score: 1e6 })], scanAt(T1));
+      assert.equal(
+        (await rows()).length,
+        2,
+        "negative and large finite scores are allowed: the scale is not this layer's",
+      );
+    });
+
+    test("negative stars are refused by skills_stars_check; the batch writes nothing", async () => {
+      await reset();
+      await assert.rejects(
+        upsertSkills(pool, [skill(1, "a"), skill(2, "b", { stars: -1 })], scanAt(T1)),
+        /skills_stars_check/,
+      );
+      assert.equal((await rows()).length, 0);
+      await upsertSkills(pool, [skill(1, "a", { stars: 0 })], scanAt(T1));
+      assert.equal((await rows()).length, 1);
+    });
+
+    test("a negative repo_id is refused by skills_repo_id_check; the batch writes nothing", async () => {
+      await reset();
+      await assert.rejects(upsertSkills(pool, [skill(1, "a"), skill(-5, "b")], scanAt(T1)), /skills_repo_id_check/);
+      assert.equal((await rows()).length, 0);
+      await upsertSkills(pool, [skill(0, "a")], scanAt(T1));
+      assert.equal((await rows()).length, 1);
     });
 
     test("hostile text is stored as is (quotes, SQL, markup, newlines), never interpreted", async () => {
@@ -312,6 +374,8 @@ describe("skills (needs TEST_DATABASE_URL)", { skip }, () => {
       assert.equal((await pool.query("SELECT count(*) FROM skill_scans")).rows[0].count, "0");
     });
 
+    // This proves the property only on real Postgres: PGlite runs one query at a time and does not interleave
+    // the two transactions, so here it passes even without the sorted lock order.
     test("concurrent batches of the same keys in opposite order do not deadlock", async () => {
       await reset();
       const fwd = Array.from({ length: 30 }, (_, i) => skill(1, `p${String(i).padStart(2, "0")}`, { stars: 1 }));
@@ -393,6 +457,41 @@ describe("skills (needs TEST_DATABASE_URL)", { skip }, () => {
       assert.deepEqual(
         (await listSkills(pool, { limit: 3, offset: 1.9 })).map((s) => s.id),
         (await listSkills(pool, { limit: 4, offset: 0 })).slice(1).map((s) => s.id),
+      );
+    });
+
+    test("a huge offset (1e21, 2**63, Infinity) is clamped and returns an empty page, not a Postgres error", async () => {
+      for (const offset of [1e21, 2 ** 63, Number.MAX_SAFE_INTEGER, Number.POSITIVE_INFINITY]) {
+        assert.deepEqual(await listSkills(pool, { limit: 5, offset }), [], String(offset));
+      }
+    });
+
+    test("a NUL in q does not throw (it is stripped before the match)", async () => {
+      await reset();
+      await upsertSkills(pool, [skill(1, "a", { name: "ab" }), skill(2, "b", { name: "zz" })], scanAt(T1));
+      assert.deepEqual(
+        (await listSkills(pool, { limit: 10, offset: 0, q: "a\u0000b" })).map((s) => s.id),
+        ["1:a"],
+      );
+      assert.equal(
+        (await listSkills(pool, { limit: 10, offset: 0, q: "\u0000" })).length,
+        2,
+        "only NUL = blank = no filter",
+      );
+    });
+
+    test("ties on score, repo_full_name and path are ordered by repo_id, so paging is deterministic", async () => {
+      await reset();
+      await upsertSkills(
+        pool,
+        [9, 3, 7, 1].map((id) => skill(id, "same", { repo_full_name: "same/name", score: 1 })),
+        scanAt(T1),
+      );
+      // Rewriting repo 1 moves its row to the end of the table, so only an explicit repo_id key can keep it first.
+      await upsertSkills(pool, [skill(1, "same", { repo_full_name: "same/name", score: 1 })], scanAt(T2));
+      assert.deepEqual(
+        (await listSkills(pool, { limit: 10, offset: 0 })).map((s) => s.repo_id),
+        [1, 3, 7, 9],
       );
     });
 
@@ -534,6 +633,17 @@ describe("skills (needs TEST_DATABASE_URL)", { skip }, () => {
       assert.equal(rb.status, "failed");
       assert.equal(rb.error.length, 2000);
       assert.ok(!rb.error.includes("\u0000"));
+    });
+
+    test("a half-supplied call throws TypeError and writes nothing (it does not start a scan)", async () => {
+      await reset();
+      const scan = await recordScan(pool);
+      const before = (await scans()).length;
+      const call = recordScan as unknown as (...a: unknown[]) => Promise<unknown>;
+      await assert.rejects(call(pool, scan), TypeError);
+      await assert.rejects(call(pool, undefined, { status: "ok", skillCount: 1 }), TypeError);
+      assert.equal((await scans()).length, before);
+      assert.equal((await scans())[0].status, null);
     });
 
     test("a status outside ok/partial/failed is refused by the DB", async () => {
