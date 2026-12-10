@@ -164,3 +164,11 @@ Measured the same UTC hour (12:00) across years from data.gharchive.org: 2024-10
 - A second DB test file in `packages/db` must use `TEST_TABLES` for its drop, and the migration pins in `db.test.ts` list every migration file.
 - Kit, when the session runs in a worktree outside the main checkout (`~/.easy-brain/worktrees/...`): the hooks read the board of the main checkout only, so the board row is edited and committed there; `stop_auto_verify.py --start` runs from the main checkout; the Stop check reads `.claude/hooks/.state/active_task.d/<session id>` in the session's own worktree. The easy-verifier MCP server cannot see that path (`target repository path does not exist`), so the Companion score row is N/A there.
 - The tag `[ticket]` is not defined in this repo's `docs/claude-md/tracks.md` (kit 1.18 knows `[auto]` and `[admin]`); T044 ran it as auto mode with no merge and no push.
+
+### 2026-12-10 — Skill hub scan: Debate trace format, missing v1 tag, review-fix gotchas (T046)
+- The Stop hook counts an Advocate only when the `Agent` call's description starts `Advocate <n>:` **and** its prompt starts with the literal `Using the repo, answer alone:`. A Debate whose prompts start "You are Advocate 1…" counts 0 and the `DEBATED` line fails the auto-mode check; it had to be run again.
+- The tag `v1-scraper` named in guides is absent in this clone; the v1 GitHub connector is readable at `f4570a0^:packages/connectors/src/github-api.ts`.
+- A test that pins `now` cannot catch wall-clock drift: T046's first AC 7 test passed while real reruns changed `score`. Test idempotency with two different clocks.
+- `Number(null)` and `Number("")` are 0: a missing rate-limit header must be checked for presence before it is converted, or a reserve stop is silently disabled.
+- A log-sanitiser test only goes red if the hostile string actually reaches a log line; the first version of T046's test passed on the unfixed code.
+
