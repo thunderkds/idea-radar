@@ -211,7 +211,9 @@ export class GithubClient {
     const reset = Number(headers.get("x-ratelimit-reset"));
     if (headers.has("x-ratelimit-remaining") && Number.isFinite(remaining)) {
       this.remaining = remaining;
-      this.resetAtMs = Number.isFinite(reset) ? reset * 1000 : 0;
+      // No usable reset header: keep the earlier reset, else assume an hour, so the reserve stop stays armed.
+      if (headers.has("x-ratelimit-reset") && Number.isFinite(reset)) this.resetAtMs = reset * 1000;
+      else if (this.resetAtMs <= this.now()) this.resetAtMs = this.now() + 3_600_000;
     }
   }
 

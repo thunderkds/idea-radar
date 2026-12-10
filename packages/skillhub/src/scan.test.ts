@@ -431,11 +431,14 @@ describe("scanSources: limits, secrets and safety", () => {
       id: 65,
       fullName: "o/ctl",
       truncated: true,
-      files: { "a\u001b[31mred/SKILL.md": skillMd("s"), "b/skill.md": "x" },
+      files: { "a/SKILL.md": skillMd("s"), "b\u001b[31mred\u202Eevil/skill.md": "x" },
     });
     const { logs } = await scan([r], [repoSource("o/ctl")]);
-    assert.ok(logs.length > 0);
-    for (const line of logs) assert.doesNotMatch(line, /\p{Cc}/u);
+    assert.ok(
+      logs.some((l) => l.includes("red") && l.includes("evil")),
+      "the hostile name must reach the log",
+    );
+    for (const line of logs) assert.doesNotMatch(line, /[\p{Cc}\p{Cf}]/u);
   });
 
   test("fetched text is never turned into code: the scan source has no eval, Function, import() of data or file writes", async () => {
@@ -512,6 +515,27 @@ describe("runScan", () => {
       return s.saved[0];
     };
     assert.deepEqual(await run(), await run());
+  });
+
+  test("two scans on the same UTC day, at 00:05 and 23:55, save the same score (the clock is floored to the UTC day)", async () => {
+    const scoreAt = async (now: string) => {
+      const r = repo({
+        id: 73,
+        fullName: "o/day",
+        pushedAt: "2026-09-01T00:00:00Z",
+        commitDates: { a: "2026-09-01T00:00:00Z" },
+        files: { "a/SKILL.md": skillMd("a") },
+      });
+      const { client } = fakeClient(fakeGitHub([r]));
+      const s = fakeStore();
+      await runScan(client, [repoSource("o/day")], s.store, { now: () => new Date(now), log: () => {} });
+      return s.saved[0][0].score;
+    };
+    const early = await scoreAt("2026-12-10T00:05:00Z");
+    const late = await scoreAt("2026-12-10T23:55:00Z");
+    assert.ok(early > 0 && early < 100);
+    assert.equal(early, late);
+    assert.notEqual(early, await scoreAt("2026-12-12T00:05:00Z"), "a later day still moves the recency term");
   });
 
   test("a partial scan saves what it has and logs partial", async () => {

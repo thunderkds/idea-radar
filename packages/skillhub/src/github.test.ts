@@ -176,6 +176,13 @@ describe("GithubClient rate limits", () => {
     assert.equal(calls.length, 1);
   });
 
+  test("a remaining header with no reset header still arms the reserve stop", async () => {
+    const { client, calls } = setup(() => json({ ok: 1 }, 200, { "x-ratelimit-remaining": "100" }), { reserve: 100 });
+    await client.get("/repos/a/b");
+    await assert.rejects(client.get("/repos/a/c"), BudgetExhaustedError);
+    assert.equal(calls.length, 1);
+  });
+
   test("remaining above the reserve keeps going", async () => {
     const { client, calls } = setup(
       () => json({ ok: 1 }, 200, { "x-ratelimit-remaining": "101", "x-ratelimit-reset": "9999999999" }),

@@ -37,9 +37,9 @@ interface Repo {
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const text = (v: unknown): string | undefined => (typeof v === "string" ? v : undefined);
-
+/** Repository text is untrusted: no control or format character (terminal escape, bidi override) may reach the log. */
 /** Repository text is untrusted: no control character (terminal escape) may reach the log. */
-const clean = (line: string): string => line.replace(/\p{Cc}/gu, "?");
+const clean = (line: string): string => line.replace(/[\p{Cc}\p{Cf}]/gu, "?");
 
 /** name and description from the YAML frontmatter; empty strings when the block is missing or not plain YAML. */
 function parseFrontmatter(source: string): { name: string; description: string } {
@@ -333,7 +333,9 @@ export async function runScan(
   const scan = await store.start();
   try {
     const outcome = await scanSources(github, sources, options);
-    const now = options.now();
+    // Floor to the UTC day so two scans on one day score the same (recency is the only part of the score that moves).
+    const clock = options.now();
+    const now = new Date(Date.UTC(clock.getUTCFullYear(), clock.getUTCMonth(), clock.getUTCDate()));
     const inputs: SkillInput[] = [];
     for (const c of outcome.skills) {
       const input = toInput(c, now);
