@@ -17,5 +17,9 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint .",
     "test": "tsx --conditions=source --test \"src/**/*.test.ts\""
+  },
+  "dependencies": {
+    "@idea-radar/db": "workspace:^",
+    "yaml": "2.9.1"
   }
 }

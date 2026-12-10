@@ -1,0 +1,5 @@
+[
+  { "id": "anthropics-skills", "kind": "repo", "repo": "anthropics/skills" },
+  { "id": "topic-claude-skills", "kind": "topic", "topic": "claude-skills", "maxRepos": 30 },
+  { "id": "topic-agent-skills", "kind": "topic", "topic": "agent-skills", "maxRepos": 30 }
+]
