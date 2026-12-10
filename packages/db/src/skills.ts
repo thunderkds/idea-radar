@@ -88,9 +88,9 @@ ON CONFLICT (repo_id, path) DO UPDATE SET
   last_seen        = GREATEST(skills.last_seen, EXCLUDED.last_seen)`;
 
 /**
- * Save a batch of skills in ONE transaction: any error (for example a bad `commit_sha`, a NaN or infinite `score`, negative `stars` or `repo_id`: the database refuses them) rolls the whole batch back
- * and is rethrown. The same key twice in a batch is one row (the later entry wins). Writes `skills` only; the scan
- * log is `recordScan`'s.
+ * Save a batch of skills in ONE transaction: any error rolls the whole batch back and is rethrown. The database
+ * refuses a bad `commit_sha`, a NaN or infinite `score`, and negative `stars` or `repo_id`. The same key twice in a
+ * batch is one row (the later entry wins). Writes `skills` only; the scan log is `recordScan`'s.
  */
 export async function upsertSkills(pool: pg.Pool, skills: SkillInput[], scan: ScanHandle): Promise<void> {
   // Stable sort by key so two concurrent batches lock rows in the same order and cannot deadlock.
@@ -158,13 +158,13 @@ function toSkill(row: Row): StoredSkill {
   };
 }
 
-/** Highest score first, ties by repo_full_name then path. `q` is plain text: `%`, `_` and `\` match literally. */
+/** Highest score first, ties by repo_full_name, then path, then repo_id. `q` is plain text: `%`, `_` and `\` match literally. */
 export async function listSkills(pool: pg.Pool, opts: ListSkillsOptions): Promise<StoredSkill[]> {
   const limit = Math.min(MAX_SKILL_LIMIT, clampLimit(opts.limit));
-  const offset = Number.isNaN(opts.offset)
-    ? 0
-    : Math.min(Number.MAX_SAFE_INTEGER, Math.max(0, Math.trunc(opts.offset)));
-  const q = opts.q === undefined ? undefined : noNul(opts.q).trim();
+  // Anything that is not a number (or truncates to NaN) is 0; Infinity and huge values stop at the cap.
+  const whole = typeof opts.offset === "number" ? Math.trunc(opts.offset) : Number.NaN;
+  const offset = Number.isNaN(whole) ? 0 : Math.min(Number.MAX_SAFE_INTEGER, Math.max(0, whole));
+  const q = typeof opts.q === "string" ? noNul(opts.q).trim() : undefined;
   const res = await pool.query<Row>(
     `SELECT ${COLUMNS} FROM skills
       WHERE ($1::text IS NULL

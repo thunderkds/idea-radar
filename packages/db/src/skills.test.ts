@@ -10,6 +10,7 @@ import {
   recordScan,
   saveSubmission,
   upsertSkills,
+  type ListSkillsOptions,
   type SkillInput,
 } from "./index.js";
 import { TEST_TABLES, assertLoopbackDatabaseUrl } from "./util.js";
@@ -466,6 +467,37 @@ describe("skills (needs TEST_DATABASE_URL)", { skip }, () => {
       }
     });
 
+    test("an offset that is missing, undefined, null, a string, an object or a bigint is 0, not an error", async () => {
+      await reset();
+      await upsertSkills(pool, [skill(1, "a", { score: 2 }), skill(2, "b", { score: 1 })], scanAt(T1));
+      const first = (await listSkills(pool, { limit: 5, offset: 0 })).map((s) => s.id);
+      assert.equal(first.length, 2);
+      const list = (opts: unknown) => listSkills(pool, opts as ListSkillsOptions);
+      for (const offset of [undefined, null, "abc", "1", {}, [], 1n, true]) {
+        assert.deepEqual(
+          (await list({ limit: 5, offset })).map((s) => s.id),
+          first,
+          String(typeof offset),
+        );
+      }
+      assert.deepEqual(
+        (await list({ limit: 5 })).map((s) => s.id),
+        first,
+        "no offset key",
+      );
+      for (const offset of [-0, 1.9, Number.NEGATIVE_INFINITY, Number.NaN]) {
+        assert.equal((await list({ limit: 5, offset })).length, offset === 1.9 ? 1 : 2, String(offset));
+      }
+    });
+
+    test("a q that is null or a number is no filter, not an error", async () => {
+      await reset();
+      await upsertSkills(pool, [skill(1, "a"), skill(2, "b")], scanAt(T1));
+      const list = (opts: unknown) => listSkills(pool, opts as ListSkillsOptions);
+      assert.equal((await list({ limit: 5, offset: 0, q: null })).length, 2);
+      assert.equal((await list({ limit: 5, offset: 0, q: 5 })).length, 2);
+    });
+
     test("a NUL in q does not throw (it is stripped before the match)", async () => {
       await reset();
       await upsertSkills(pool, [skill(1, "a", { name: "ab" }), skill(2, "b", { name: "zz" })], scanAt(T1));
@@ -487,7 +519,10 @@ describe("skills (needs TEST_DATABASE_URL)", { skip }, () => {
         [9, 3, 7, 1].map((id) => skill(id, "same", { repo_full_name: "same/name", score: 1 })),
         scanAt(T1),
       );
-      // Rewriting repo 1 moves its row to the end of the table, so only an explicit repo_id key can keep it first.
+      // With skills_score_idx the planner already returns equal scores in repo_id order, which would hide a missing
+      // `repo_id` key. Without the index the order is the table's physical order, and rewriting repo 1 moves its row
+      // to the end, so only the explicit ORDER BY key keeps it first. (The next reset() recreates the index.)
+      await pool.query("DROP INDEX skills_score_idx");
       await upsertSkills(pool, [skill(1, "same", { repo_full_name: "same/name", score: 1 })], scanAt(T2));
       assert.deepEqual(
         (await listSkills(pool, { limit: 10, offset: 0 })).map((s) => s.repo_id),
