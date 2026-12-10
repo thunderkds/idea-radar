@@ -16,7 +16,7 @@
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint .",
-    "test": "tsx --conditions=source --test \"src/**/*.test.ts\"",
+    "test": "tsx --conditions=source --test --test-concurrency=1 \"src/**/*.test.ts\"",
     "test:server": "pglite-server --db=memory:// --port=55432 --max-connections=10 --extensions=pg_trgm"
   },
   "dependencies": {

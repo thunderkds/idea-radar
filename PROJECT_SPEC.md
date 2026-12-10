@@ -53,7 +53,7 @@ flowchart LR
 |---|---|---|
 | Contract | JSON Schema for a submission | `ideas/schema.json` |
 | Ideas package | types, validator | `packages/ideas/` |
-| DB package | pool, migrations, idea upsert/queries, run log | `packages/db/` (T033) |
+| DB package | pool, migrations, idea upsert/queries, run log, skill upsert/list/get, scan log | `packages/db/` (T033, T044) |
 | MCP server + dashboard | HTTP, auth (3 tokens), MCP tools, dashboard pages, `/health` | `apps/mcp/` |
 | Routine prompt | what the routine researches and how it submits | `routines/daily-ideas.md` |
 | Skill hub package | skill types, quality score (weights in `scoring.ts`), GitHub skill source, `skillhub:scan` and `skillhub:pull` CLIs | `packages/skillhub/` (T045–T047) |

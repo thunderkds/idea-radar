@@ -330,11 +330,16 @@ describe("skills (needs TEST_DATABASE_URL)", { skip }, () => {
         pool,
         [
           skill(1, "z-low", { score: 10, name: "Low", repo_full_name: "b/low" }),
-          skill(2, "top", { score: 90, name: "Top Skill", description: "Does 100% of the work_a", repo_full_name: "c/top" }),
+          skill(2, "top", {
+            score: 90,
+            name: "Top Skill",
+            description: "Does 100% of the work_a",
+            repo_full_name: "c/top",
+          }),
           skill(3, "tie-b", { score: 50, repo_full_name: "a/tie", name: "Tie B" }),
           skill(3, "tie-a", { score: 50, repo_full_name: "a/tie", name: "Tie A" }),
           skill(4, "tie-c", { score: 50, repo_full_name: "0/first", name: "Tie C", license_spdx: null }),
-          skill(5, "q", { score: 5, name: "O'Brien \"quoted\"", description: "plain" }),
+          skill(5, "q", { score: 5, name: 'O\'Brien "quoted"', description: "plain" }),
         ],
         scanAt(T1),
       );
@@ -419,7 +424,7 @@ describe("skills (needs TEST_DATABASE_URL)", { skip }, () => {
         pool,
         [
           skill(1, "a", { name: "100% done", description: "snake_case name" }),
-          skill(2, "b", { name: "O'Brien \"q\"", description: "back\\slash" }),
+          skill(2, "b", { name: 'O\'Brien "q"', description: "back\\slash" }),
           skill(3, "c", { name: "plain", description: "plain" }),
         ],
         scanAt(T1),
@@ -432,7 +437,7 @@ describe("skills (needs TEST_DATABASE_URL)", { skip }, () => {
       assert.deepEqual(await ids("snak_ case"), [], "_ is not a wildcard");
       assert.deepEqual(await ids("back\\slash"), ["2:b"]);
       assert.deepEqual(await ids("\\"), ["2:b"]);
-      assert.deepEqual(await ids("o'brien \"q\""), ["2:b"]);
+      assert.deepEqual(await ids('o\'brien "q"'), ["2:b"]);
       assert.deepEqual(await ids("'; DROP TABLE skills; --"), []);
       assert.equal((await rows()).length, 3, "skills table intact");
     });

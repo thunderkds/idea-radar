@@ -19,11 +19,14 @@ export function validDateOrNull(value: unknown): string | null {
   return Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== value ? null : value;
 }
 
+/** Every table the integration suites drop before a run (one list, shared by the test files and the guard message). */
+export const TEST_TABLES = ["ideas", "runs", "skills", "skill_scans", "schema_migrations"] as const;
+
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
 /**
  * Throw unless the URL points at this machine. The integration suite runs
- * `DROP TABLE IF EXISTS ideas, runs, schema_migrations`, so it must never reach a real database.
+ * `DROP TABLE IF EXISTS <TEST_TABLES>`, so it must never reach a real database.
  * Fails closed: an unparsable URL throws, and so does a `host`/`hostaddr` query parameter (pg lets it
  * override the authority). The message names the host, never the password or the full URL.
  */
@@ -31,7 +34,7 @@ export function assertLoopbackDatabaseUrl(url: string): void {
   const refusal = (host: string): Error =>
     new Error(
       `TEST_DATABASE_URL host "${host}" is not loopback (localhost, 127.0.0.1, [::1]). ` +
-        "The integration suite drops tables ideas, runs, schema_migrations, so it only runs against a local database.",
+        `The integration suite drops tables ${TEST_TABLES.join(", ")}, so it only runs against a local database.`,
     );
   let parsed: URL;
   try {
