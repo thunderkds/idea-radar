@@ -38,6 +38,7 @@ least 32 characters and all different.
 | `MCP_WRITE_TOKEN` | write role: the read tools and `submit_ideas` (the routine only) |
 | `DASHBOARD_TOKEN` | dashboard login only; never opens `/mcp` |
 | `PORT` | optional, default 8080 (Railway sets it) |
+| `GITHUB_TOKEN` | only for `pnpm skillhub:scan` on your machine, never set on the server: a fine-grained token for public repositories, read-only, with no scopes. It is sent only to `api.github.com` |
 
 ## Develop
 
@@ -51,6 +52,14 @@ pnpm lint && pnpm typecheck && pnpm test
 export DATABASE_URL=postgres://<user>:<password>@localhost:5432/<db>
 export MCP_TOKEN=$(openssl rand -hex 32) MCP_WRITE_TOKEN=$(openssl rand -hex 32) DASHBOARD_TOKEN=$(openssl rand -hex 32)
 pnpm --filter @idea-radar/mcp dev
+```
+
+Scan GitHub for agent skills (reads `skill-hub/sources.json`, saves the skills and a scan log in Postgres; needs
+`GITHUB_TOKEN` and `DATABASE_URL`; the server must have started once so the tables exist):
+
+```bash
+export GITHUB_TOKEN=<fine-grained token, public repositories, read-only> DATABASE_URL=postgres://<user>:<password>@localhost:5432/<db>
+pnpm skillhub:scan
 ```
 
 ## Deploy
