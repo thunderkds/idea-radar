@@ -17,6 +17,8 @@
 ---
 
 ## Index
+- [Skill score: weights only in `scoring.ts`](decisions.md#2026-12-10--skill-quality-score-one-pure-function-weights-and-thresholds-only-in-scoringts-t045) — `scoreSkill(candidate, now)` 0–100, weights 0.30/0.30/0.20/0.10/0.10; ranking aid, not a trust signal; null candidate throws
+- [Worktree task gotchas: board, verify, score](learnings.md#2026-12-10--a-task-run-from-a-linked-worktree-outside-the-repo-board-verify-score-and-report-gotchas-t045) — board on main only; `--start` runs from main; only `TASK_REVIEW` may change after verify; verifier cannot read the worktree
 - [No Railway for now: local run](decisions.md#2026-12-10--no-railway-for-now-the-server-runs-on-the-owners-machine-t031) — owner defers the Railway deploy; built server + file PGlite on 55433, tokens in `~/.idea-radar/env`; cloud routine cannot reach localhost
 - [Dashboard UX: layout, test and live-check gotchas](learnings.md#2026-11-11--dashboard-ux-redesign-layout-decisions-test-and-live-check-gotchas-t039) — bucket = first tag; no `white-space` in PAGE_CSS; click stretched cards by coordinates; `pkill -f` kills your own shell
 - [CI dry run via draft PR; v2.1 green on Postgres 16](learnings.md#2026-11-11--first-real-ci-run-of-v21-dry-run-through-a-draft-pr-t033-t036) — ci.yml triggers only on main push and PRs; PR #1 131/131 on a real Postgres 16, 0 skipped

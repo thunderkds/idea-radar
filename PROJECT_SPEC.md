@@ -139,3 +139,4 @@ Frontend-Implementer is not used in v2 (no UI; dashboard deferred).
 |------|---------|------------|
 | 2026-11-10 | v1 scraping retired; files-as-database chosen over Postgres (BRAINSTORMING_LOG.md Option C) | Stage 0 |
 | 2026-11-10 | Routines (now "scheduled tasks") push to `claude/*` unless the prompt directs another branch; the "Allow unrestricted branch pushes" toggle from third-party posts is not in current Anthropic docs (T031) | Stage 0, T031 |
+| 2026-12-10 | Skill quality score is one pure function; every weight and threshold lives in `packages/skillhub/src/scoring.ts`; the score ranks, it is not a trust signal | T045 |
