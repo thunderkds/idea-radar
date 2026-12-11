@@ -68,6 +68,7 @@ Owner (2026-12-08): "'Pull' copies a chosen skill straight into our source. Keep
 | 3 | Target is `skill-hub/pulled/<owner>__<repo>/<skill-slug>/` (repo-root skill → `_root`). Every output path is resolved and must stay inside that folder; `..`, absolute paths, NUL, and names that resolve outside are refused and the whole pull aborts with nothing written | FR-014 |
 | 4 | Refused entries abort the pull: symlinks (mode 120000), submodules (160000), more than 200 files, a file over 1 MB, total over 5 MB. Executable mode (100755) is written as a plain non-executable file (0644) | FR-014, NFR-006 |
 | 5 | Hard deny list, checked on the resolved target and on every path segment: the pull never writes a path that contains a `.claude` segment, a `hooks` folder beside `.claude`, any `settings*.json` under `.claude`, or anything under `skills/`. A test pulls a skill whose own tree holds `.claude/settings.json` and `.claude/hooks/x.sh`: those entries are skipped and listed in the output, the rest is pulled | owner rule, FR-014 |
+| 5a | AC 5 read as (Debate 2026-12-11, `## Questions Log`): the segment check runs on the path relative to the skill folder (never the source repo path, so a skill at `skills/<name>` still pulls), compared case-folded; an entry is skipped and listed when it has a `.claude` segment, a `skills` segment, or a `hooks` segment whose parent folder also holds a `.claude` entry. The resolved target must also never fall under this repo's `skills/` or `.claude/`. Tests: a skill tree with `skills/x/SKILL.md` and `.Claude/x` → both skipped and listed; a skill at source path `skills/reviewer` → pulled | owner rule, FR-014 |
 | 6 | Writes go to a temp folder inside `skill-hub/pulled/.tmp-*` and move into place with one rename at the end; a failure leaves no partial folder | FR-014 |
 | 7 | `PROVENANCE.json` holds `repo_full_name`, `repo_id`, `path`, `commit_sha`, `license_spdx`, `source_url` (`https://github.com/<o>/<r>/tree/<sha>/<path>`), `pulled_at`, `reviewed: false`, and the file list with blob SHAs. The repository's license text (`GET /repos/{o}/{r}/license` at that ref, or the LICENSE file at the SHA) is written as `LICENSE.source`; no license → `license_spdx: null` and a warning line. Re-pulling the same id replaces the folder in one rename | FR-014 |
 | 8 | Nothing copied is executed, imported, `require`d, installed, or passed to a shell. No `child_process` use in the pull code (a test greps the module) | FR-014, NFR-006 |
@@ -169,3 +170,10 @@ Write `pull.test.ts` first (red) for the traversal, symlink, deny-list and SHA-m
 - [ ] Tests written AND pass — output pasted into `tasks/TASK_REVIEW_T047.md` (Hard-Stop Gate 5)
 - [ ] Auto verify run passes
 - [ ] Supervisor notified: task ready for Stage 4 review
+
+---
+
+## Questions Log
+
+- 2026-12-11 DEBATE How does AC 5's deny rule apply to entries inside the pulled skill's own tree? → Option B: on the path relative to the skill folder (never the source repo path), compared case-folded, skip and list any entry with a `.claude` segment, a `skills` segment, or a `hooks` segment whose parent folder also holds a `.claude` entry; the resolved target must also stay inside the skill's target folder and never under this repo's `skills/` or `.claude/` (Advocate 1: A — `.claude` anywhere, `hooks` beside `.claude`, `skills/` on the target only; Advocate 2: A — `skills/` as a repo-root prefix check, case-insensitive; Advocate 3: B — A plus a `skills` segment skipped in the relative tree) ⚠ decided for you — please review (reports/question_T047_20261211T092239.html)
+
