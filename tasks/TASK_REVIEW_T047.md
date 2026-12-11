@@ -14,22 +14,23 @@
 
 Mode: auto
 0. The request tag `[ticket]` is not defined in this repo; the task runs as auto mode, for T047 only, with no merge and no push — RULE: `memory/learnings.md` § "2026-12-10 — Skill hub data model: PGlite blind spots, test and kit gotchas (T044)" (same handling as T044–T046)
-1. AC 5 deny rule inside the skill's own tree: checked on the path relative to the skill folder (never the source repo path), segments compared case-folded; skip and list any entry with a `.claude` segment, a `skills` segment, or a `hooks` segment whose parent folder also holds a `.claude` entry; the resolved target must stay inside the skill's target folder and never under this repo's `skills/` or `.claude/` — DEBATED: option B (Advocate 1: A — `.claude` anywhere, `hooks` beside `.claude`, `skills/` on the target only; Advocate 2: A — `skills/` as a repo-root prefix check, case-insensitive; Advocate 3: B — A plus a `skills` segment skipped in the relative tree); decided by rule 2, the safer option: matches AC 5's literal words, copies less unreviewed content, and nested skills stay pullable one by one (`packages/skillhub/src/scan.ts:149`). All three keep the guide's narrower "`hooks` beside `.claude`", so a lone `hooks/` folder is copied although `PRD.md:67` says "never ... `hooks/`" with no qualifier (Advocate 2: owner to confirm) ⚠ decided for you — please review
+1. AC 5 deny rule inside the skill's own tree: checked on the path relative to the skill folder (never the source repo path), segments compared case-folded; skip and list any entry with a `.claude` segment, a `skills` segment, or a `hooks` segment whose parent folder also holds a `.claude` entry; the resolved target must stay inside the skill's target folder and never under this repo's `skills/` or `.claude/` — DEBATED: option B (Advocate 1: A — `.claude` anywhere, `hooks` beside `.claude`, `skills/` on the target only; Advocate 2: A — `skills/` as a repo-root prefix check, case-insensitive; Advocate 3: B — A plus a `skills` segment skipped in the relative tree); decided by rule 2, the safer option: matches AC 5's literal words, copies less unreviewed content, and nested skills stay pullable one by one (`packages/skillhub/src/scan.ts:149`). All three keep the guide's narrower "`hooks` beside `.claude`", so a lone `hooks/` folder is copied although `PRD.md:67` says "never ... `hooks/`" with no qualifier; the owner should confirm that narrower wording ⚠ decided for you — please review
 Checks: pending
 Memory: pending
 Not done: merge (yours); push (yours); auto verify: pending
 Paused: auto-mode check failed — no test run in memory/event-trace/T047.jsonl — write /home/hungnguyenhuu/.easy-brain/worktrees/idea-radar/T047/.claude/hooks/.state/active_task.d/$CLAUDE_CODE_SESSION_ID with the task ID (minimal-track step 1): `mkdir -p /home/hungnguyenhuu/.easy-brain/worktrees/idea-radar/T047/.claude/hooks/.state/active_task.d && printf '%s\n%s\n' "T047" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > /home/hungnguyenhuu/.easy-brain/worktrees/idea-radar/T047/.claude/hooks/.state/active_task.d/$CLAUDE_CODE_SESSION_ID`, then rerun the task's tests so the trace records them under the task, then stop; Risk High, but no decision was DEBATED with 3 Advocates (a Debate was found before the task's first change in this session; rerun it after the first change); extended track, but the trace has no `code-review` Skill call (Stage 4 runs in auto mode); Risk High, but the trace has no `security-review` Skill call [report 6ec19af87ac2]
+Paused: auto-mode check failed — no test run in memory/event-trace/T047.jsonl — write /home/hungnguyenhuu/.easy-brain/worktrees/idea-radar/T047/.claude/hooks/.state/active_task.d/$CLAUDE_CODE_SESSION_ID with the task ID (minimal-track step 1): `mkdir -p /home/hungnguyenhuu/.easy-brain/worktrees/idea-radar/T047/.claude/hooks/.state/active_task.d && printf '%s\n%s\n' "T047" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > /home/hungnguyenhuu/.easy-brain/worktrees/idea-radar/T047/.claude/hooks/.state/active_task.d/$CLAUDE_CODE_SESSION_ID`, then rerun the task's tests so the trace records them under the task, then stop; extended track, but the trace has no `code-review` Skill call (Stage 4 runs in auto mode); Risk High, but the trace has no `security-review` Skill call [report 35431cfcbee4]
 
 ## Evidence
 
 | Check | Result | Notes / output snippet |
 |-------|--------|------------------------|
-| **New test(s) cover Acceptance Criteria (file paths pasted)** | ☐ pass / ☐ fail | [test file path(s) — required before Done] |
-| Verification command run | ☐ pass / ☐ fail | [paste actual output] |
-| Negative cases hold | ☐ pass / ☐ fail | [paste the red run against the prior content, or the mutation diff (`git diff --stat`, non-empty) before each verdict] |
+| **New test(s) cover Acceptance Criteria (file paths pasted)** | ☑ pass | `packages/skillhub/src/pull.test.ts` (51 tests: AC 2, 3, 4, 5, 5a, 6, 7, 8 against the fake GitHub and a temp target root), `packages/skillhub/src/cli/pull.test.ts` (6 tests: AC 1, token/DB checks, output), `scripts/repo-hygiene.test.ts` (2 new tests: AC 9 pins both README texts). Fake extended in `packages/skillhub/src/fake-github.ts` (real git blob SHAs, modes, raw tree entries, served-bytes override, `/license`). Red first: against a stub `pull.ts` that throws, `pnpm exec tsx --conditions=source --test src/pull.test.ts` gave `ℹ tests 50 / ℹ pass 1 / ℹ fail 49` (the one pass was the "failure leaves nothing" test, since tightened to require an ENOTDIR/EEXIST error). |
+| Verification command run | ☑ pass | 2026-12-11, own `pglite-server` on a free port, `TEST_DATABASE_URL` set. `pnpm --filter @idea-radar/skillhub test`: `ℹ tests 177 / pass 177 / fail 0 / skipped 0`. `pnpm typecheck && pnpm lint && pnpm format:check`: all exit 0 ("All matched files use Prettier code style!"). Live `pnpm skillhub:pull` was NOT run (no `GITHUB_TOKEN`/scan DB for the agent); without env: `skillhub:pull: GITHUB_TOKEN is not set. Create a fine-grained token ... and export it.` exit 1. |
+| Negative cases hold | ☑ pass | Mutation run (script restores `pull.ts` after each; `git diff --stat` clean afterwards). Guard broken -> tests red: **traversal** `badSegment` returns null -> 15 red (all 8 hostile-path tests, 4 reserved-name, the error-text test, the name-shadow test, the case-duplicate test); with the resolved-path guard also removed -> same 15 red; **symlink** `mode === "120000"` check off -> red `a symlink (120000) in the skill folder aborts`; **deny list** `.claude` off -> 4 red (`a skill tree with .claude/settings.json and .claude/hooks/x.sh ...`, `skills/x/SKILL.md and .Claude/x ...`, `a hooks folder beside ...`, CLI `a good pull ...`), `skills` off -> 2 red (`skills/x/SKILL.md and .Claude/x`, `lookalike spellings`), hooks-beside-.claude off -> 1 red, case/Unicode fold off -> 8 red; **SHA** compare off -> red `a blob whose bytes do not hash to its tree SHA aborts`; also red when removed: truncated tree, 200-file cap, 1 MB declared and real, 5 MB real total, repo id check, target under skills/.claude, temp cleanup, different-skill guard, 0755 exec bit, case duplicates, `clean()` in PullError (one test each). |
 | verify | ☐ pass / ☐ fail / ☐ N/A | [what was observed — must literally state "pass" or "fail" here too, e.g. "skill run, feature confirmed working — pass": the merge gate scans this Notes column for the word "pass", not just the Result column] |
 | Review scope bounded to the change's blast radius (affected set, not whole repo) | ☐ pass / ☐ fail | [what was reviewed vs. skipped, and why] |
-| Full smoke suite still green (no regression) | ☐ pass / ☐ fail | |
+| Full smoke suite still green (no regression) | ☑ pass | `pnpm test` exit 0 with `TEST_DATABASE_URL`: ideas 13/13, db 69/69, skillhub 177/177, mcp 108/108, scripts 18/18; 0 skipped, 0 failed. |
 | **Companion score (easy-verifier)** | ☐ pass / ☐ fail / ☐ N/A | [`overall` and `change_risk` as the tool returned them, the scope, the ref, and the absolute path of the verifier report after a literal `report:` label — e.g. "overall 86 (>= 80), change_risk pass, scope changes, ref `main...HEAD`, report: `/home/me/.easy-verifier-reports/kit/score_changes_20261028T0530Z.html`". The gate reads the path that follows `report:` and nothing else, so with no label, or a path that is absent, the row is unscored — write ☑ N/A instead. ☑ N/A with a reason when neither companion tool was run: the merge gate blocks on ☑ fail only, never on an absent or N/A row] |
 | **UI: Visual regression (diff or verdict pasted)** | ☐ pass / ☐ fail / ☐ N/A | [screenshot path or LLM verdict — required for UI tasks, Hard-Stop Gate 6] |
 | **UI: Design-system compliance (tokens/colors/typography verified)** | ☐ pass / ☐ fail / ☐ N/A | [method used + output] |
@@ -54,9 +55,30 @@ $ ls skill-hub
 sources.json
 ```
 
-**AFTER**: [same command, post-change] OR [verbatim excerpt of the new content]
+**AFTER** (captured 2026-12-11T02:31:03Z, branch `t047-skillhub-pull` at `3eaa140`; the real CLI `main` against the fake GitHub, temp repo root, row `5:skills/demo`; the fake tree also holds `.claude/settings.json` and `.claude/hooks/x.sh` and a repo-level `README.md`):
 
-**DELTA**: [one sentence — what a user can now do that they could not before]
+```
+skillhub:pull: pulled 2 file(s) into skill-hub/pulled/acme__tools/demo
+skillhub:pull: skipped .claude/settings.json (.claude is on the deny list)
+skillhub:pull: skipped .claude/hooks/x.sh (.claude is on the deny list)
+skillhub:pull: pulled skills are not reviewed yet: do not copy them into skills/ or .claude/, and do not run their scripts
+exit code 0
+requests: /repos/Acme/Tools
+  /repos/Acme/Tools/git/trees/0000000000000000000000000000000000001389?recursive=1
+  /repos/Acme/Tools/git/blobs/da2645e5d8e36a7355ed01d2fbed3f26a1ffe5bd
+  /repos/Acme/Tools/git/blobs/4163036efa65bd4a469e752267498f01ea36a55c
+  /repos/Acme/Tools/license?ref=0000000000000000000000000000000000001389
+$ ls -lR skill-hub     (temp repo root)
+skill-hub/pulled/acme__tools/demo:        scripts  LICENSE.source  PROVENANCE.json  SKILL.md
+skill-hub/pulled/acme__tools/demo/scripts: run.sh   (-rw-r--r--, source mode was 100755)
+$ pnpm skillhub:pull 5:x   (no env)
+skillhub:pull: GITHUB_TOKEN is not set. Create a fine-grained token (public repositories, read-only, no scopes) and export it.   exit 1
+$ ls skill-hub     (this repo)
+pulled  sources.json
+```
+`PROVENANCE.json` of that pull: `repo_full_name Acme/Tools`, `repo_id 5`, `path skills/demo`, `commit_sha 0000...1389`, `license_spdx MIT`, `source_url https://github.com/Acme/Tools/tree/0000...1389/skills/demo`, `reviewed false`, `files` (2, with blob SHAs), `skipped` (the two `.claude` entries).
+
+**DELTA**: A user can run `pnpm skillhub:pull <repo_id>:<path>` and get one scanned skill, at its pinned commit, as plain files under `skill-hub/pulled/<owner>__<repo>/<skill>/` with its license and provenance, with nothing outside that folder written and nothing executed (before: the command did not exist).
 
 **WITNESS**: [who ran it and when — derived from `memory/event-trace/Txxx.jsonl`, never the
 implementing agent alone]
