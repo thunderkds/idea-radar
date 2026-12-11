@@ -197,3 +197,22 @@ test("the routine prompt skips bait, tags borderline repositories caution, and n
   assert.match(body, /how\s+many\s+you\s+skipped/i, "the last reply does not report skipped repositories");
   assert.match(body, /run,\s+install/i, "the never run, install or clone rule is missing");
 });
+
+// --- T047: pulled skills are untrusted until the review gate (T049); both notes must keep saying so.
+const NOT_REVIEWED =
+  "Pulled skills are not reviewed yet. Do not copy them into `skills/` or `.claude/`, and do not run their scripts, until the review gate (T049) passes.";
+
+test("the root README and skill-hub/pulled/README.md both say pulled skills are not reviewed yet", () => {
+  for (const file of ["README.md", "skill-hub/pulled/README.md"]) {
+    assert.ok(read(file).includes(NOT_REVIEWED), `${file} does not carry the not-reviewed note, word for word`);
+  }
+});
+
+test("the root README documents skillhub:pull and the skill-hub layout", () => {
+  const readme = read("README.md");
+  assert.match(readme, /^## Skill hub$/m);
+  assert.match(readme, /pnpm skillhub:pull <repo_id>:<path>/);
+  assert.match(readme, /^skill-hub\/ /m);
+  const scripts = (JSON.parse(read("package.json")) as { scripts: Record<string, string> }).scripts;
+  assert.match(scripts["skillhub:pull"] ?? "", /packages\/skillhub\/src\/cli\/pull\.ts/);
+});
