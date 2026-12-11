@@ -1,4 +1,5 @@
 // Test helper: a fake api.github.com behind an injectable `fetch`. No network. Used only by *.test.ts.
+import { createHash } from "node:crypto";
 import { GithubClient } from "./github.js";
 
 export const TOKEN = "ghp_SECRETSECRETSECRETSECRETSECRET123456";
@@ -24,10 +25,25 @@ export interface FakeRepo {
   missing?: boolean;
   /** last commit date per folder; default `commitDate` */
   commitDates?: Record<string, string>;
+  /** tree entries carry the real git blob SHA of their content (the pull verifies it); default is a made-up SHA */
+  gitShas?: boolean;
+  /** git mode per path in the tree; default 100644 */
+  modes?: Record<string, string>;
+  /** extra raw tree entries (symlinks, submodules, directories, hostile paths), appended as they are */
+  rawTree?: Record<string, unknown>[];
+  /** the blob endpoint answers with these bytes for a path instead of its real content (a SHA mismatch) */
+  served?: Record<string, string | Uint8Array>;
+  /** text of the license file; default is a short text when `license` is not null */
+  licenseText?: string;
 }
 
 export const COMMIT_DATE = "2026-11-20T00:00:00Z";
 export const sha = (n: number): string => n.toString(16).padStart(40, "0");
+/** The git object id of a blob: sha1("blob <length>\0" + bytes). */
+export const gitBlobSha = (bytes: Uint8Array): string =>
+  createHash("sha1").update(`blob ${bytes.length}\0`).update(bytes).digest("hex");
+const toBytes = (content: string | Uint8Array): Uint8Array =>
+  typeof content === "string" ? new TextEncoder().encode(content) : content;
 
 export interface Fake {
   fetch: typeof fetch;
@@ -84,12 +100,15 @@ export function fakeGitHub(
     if (rest === `/git/trees/${head(repo)}`) {
       if (repo.empty) return json({ message: "Git Repository is empty." }, 409);
       let n = 0;
-      const tree = Object.entries(repo.files ?? {}).map(([p, content]) => {
-        const bytes = typeof content === "string" ? new TextEncoder().encode(content) : content;
-        const blobSha = sha(repo.id * 1000 + 100 + ++n);
-        blobs.set(`${repo.id}:${blobSha}`, bytes);
-        return { path: p, mode: "100644", type: "blob", sha: blobSha, size: repo.treeSizes?.[p] ?? bytes.length };
+      const tree: unknown[] = Object.entries(repo.files ?? {}).map(([p, content]) => {
+        const bytes = toBytes(content);
+        const blobSha = repo.gitShas ? gitBlobSha(bytes) : sha(repo.id * 1000 + 100 + ++n);
+        const served = repo.served?.[p];
+        blobs.set(`${repo.id}:${blobSha}`, served === undefined ? bytes : toBytes(served));
+        const mode = repo.modes?.[p] ?? "100644";
+        return { path: p, mode, type: "blob", sha: blobSha, size: repo.treeSizes?.[p] ?? bytes.length };
       });
+      tree.push(...(repo.rawTree ?? []));
       return json({ sha: head(repo), tree, truncated: repo.truncated ?? false });
     }
     const blob = /^\/git\/blobs\/([0-9a-f]{40})$/.exec(rest);
@@ -97,6 +116,18 @@ export function fakeGitHub(
       const bytes = blobs.get(`${repo.id}:${blob[1]}`);
       if (!bytes) return json({ message: "Not Found" }, 404);
       return json({ encoding: "base64", size: bytes.length, content: Buffer.from(bytes).toString("base64") });
+    }
+    if (rest === "/license") {
+      // like GitHub, the license at the requested ref; only the repository's head commit exists here
+      const text = repo.licenseText ?? (repo.license === null ? undefined : `${repo.license ?? "MIT"} license text\n`);
+      if (url.searchParams.get("ref") !== head(repo) || text === undefined) return json({ message: "Not Found" }, 404);
+      return json({
+        name: "LICENSE",
+        path: "LICENSE",
+        encoding: "base64",
+        content: Buffer.from(text).toString("base64"),
+        license: { spdx_id: repo.license ?? "MIT" },
+      });
     }
     if (rest === "/commits") {
       const dir = url.searchParams.get("path") ?? "";
