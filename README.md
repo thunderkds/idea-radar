@@ -22,8 +22,10 @@ Claude routine -> MCP submit_ideas -> apps/mcp (Railway) -> Postgres -> MCP read
 ideas/             schema.json (the submission contract), examples/; see ideas/README.md
 packages/ideas/    types and the validator for a submission
 packages/db/       Postgres pool, migrations, idea upsert and queries
+packages/skillhub/ skill scan (`pnpm skillhub:scan`) and pull (`pnpm skillhub:pull`)
 apps/mcp/          MCP server: HTTP, bearer auth, tools, dashboard pages, /health
 routines/          the routine prompt
+skill-hub/         sources.json (what the scan reads); pulled/ holds skills copied by `pnpm skillhub:pull`
 ```
 
 ## Environment
@@ -38,7 +40,7 @@ least 32 characters and all different.
 | `MCP_WRITE_TOKEN` | write role: the read tools and `submit_ideas` (the routine only) |
 | `DASHBOARD_TOKEN` | dashboard login only; never opens `/mcp` |
 | `PORT` | optional, default 8080 (Railway sets it) |
-| `GITHUB_TOKEN` | only for `pnpm skillhub:scan` on your machine, never set on the server: a fine-grained token for public repositories, read-only, with no scopes. It is sent only to `api.github.com` |
+| `GITHUB_TOKEN` | only for `pnpm skillhub:scan` and `pnpm skillhub:pull` on your machine, never set on the server: a fine-grained token for public repositories, read-only, with no scopes. It is sent only to `api.github.com` |
 
 ## Develop
 
@@ -61,6 +63,23 @@ Scan GitHub for agent skills (reads `skill-hub/sources.json`, saves the skills a
 export GITHUB_TOKEN=<fine-grained token, public repositories, read-only> DATABASE_URL=postgres://<user>:<password>@localhost:5432/<db>
 pnpm skillhub:scan
 ```
+
+Copy one scanned skill into `skill-hub/pulled/` (same variables; the id is `<repo_id>:<path>` as saved by the scan):
+
+```bash
+pnpm skillhub:pull <repo_id>:<path>
+```
+
+## Skill hub
+
+`pnpm skillhub:scan` finds agent skills (folders with a `SKILL.md`) in GitHub repositories and saves them with a quality
+score. `pnpm skillhub:pull <repo_id>:<path>` copies one of them, at the commit the scan pinned, into
+`skill-hub/pulled/<owner>__<repo>/<skill>/` with a `PROVENANCE.json` (repository, commit, license, time) and the
+repository's license text as `LICENSE.source`. It only copies files: it never runs, installs or loads a skill. It
+writes nothing outside `skill-hub/pulled/`, and it leaves out any `.claude` or `skills` folder inside the skill (the
+CLI lists them). Commit the pulled files yourself if you want to keep them.
+
+Pulled skills are not reviewed yet. Do not copy them into `skills/` or `.claude/`, and do not run their scripts, until the review gate (T049) passes.
 
 ## Deploy
 

@@ -17,6 +17,8 @@
 ---
 
 ## Index
+- [Skill hub pull: relative-path deny list, check then write](decisions.md#2026-12-11--skill-hub-pull-deny-list-on-the-skill-relative-path-check-all-then-write-re-pull-only-the-same-skill-t047) — `.claude`/`skills`/`hooks`-beside-`.claude` skipped on the skill-relative path (NFKC fold); all checks before any write; temp + rename; re-pull only same `repo_id`+`path`
+- [Pull gotchas: Debate window, Advocate count, pg_trgm](learnings.md#2026-12-11--skill-hub-pull-debate-window-report-wording-sub-agent-gate-attempt-t047) — first change via Edit/Write before a Debate; name each Advocate once; test PGlite needs `--extensions=pg_trgm`; sub-agent tried a hooksPath bypass
 - [Skill hub scan: UTC-day score clock, api.github.com only](decisions.md#2026-12-10--skill-hub-scan-score-clock-floored-to-the-utc-day-token-only-to-apigithubcom-t046) — `runScan` floors `now` to UTC midnight (AC 7 amended); manual redirects, origin check, token only in Authorization; core-schema YAML
 - [Scan gotchas: Debate prompt prefix, v1 tag, clock tests](learnings.md#2026-12-10--skill-hub-scan-debate-trace-format-missing-v1-tag-review-fix-gotchas-t046) — Advocate prompt must start `Using the repo, answer alone:`; `v1-scraper` tag absent (use `f4570a0^`); test idempotency with two clocks; `Number(null)` is 0
 - [Skill score: weights only in `scoring.ts`](decisions.md#2026-12-10--skill-quality-score-one-pure-function-weights-and-thresholds-only-in-scoringts-t045) — `scoreSkill(candidate, now)` 0–100, weights 0.30/0.30/0.20/0.10/0.10; ranking aid, not a trust signal; null candidate throws
